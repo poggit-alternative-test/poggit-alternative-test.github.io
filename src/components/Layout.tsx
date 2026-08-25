@@ -90,7 +90,7 @@ export function Layout() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            axolotl-pm
+            Axolotl-PM
           </a>
           . Download links point directly to plugin repositories — no files are hosted here.
         </p>

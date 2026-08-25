@@ -82,7 +82,7 @@ export function Header() {
             style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
           >
             <NavLink to="/" end style={({ isActive }) => navLinkStyle(isActive)}>
-              Browse
+              Home
             </NavLink>
             <NavLink to="/plugins" style={({ isActive }) => navLinkStyle(isActive)}>
               Plugins
@@ -158,7 +158,7 @@ export function Header() {
             }}
           >
             <Package size={16} />
-            Browse
+            Home
           </Link>
           <Link
             to="/plugins"

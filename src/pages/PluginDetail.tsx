@@ -1,14 +1,194 @@
-import { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
+import DOMPurify from 'dompurify';
 import { Github, Download, ArrowLeft, AlertCircle, Loader2, ChevronDown, Star } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Badge, FeaturedBadge, ForkBadge } from '@/components/Badge';
 import { CATEGORY_LABELS } from '@/types/plugin';
 import { resolveIconUrl } from '@/lib/iconResolver';
 import { useRegistry } from '@/hooks/useRegistry';
+import { formatAuthors } from '@/lib/format';
 import type { PluginEntry } from '@/types/plugin';
 
-/** Version option shown in the version selector */
+/** Allowed HTML tags for GitHub-flavored markdown */
+const ALLOWED_HTML_TAGS = [
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'p', 'br', 'hr',
+  'ul', 'ol', 'li',
+  'blockquote', 'pre', 'code', 'samp', 'kbd',
+  'strong', 'em', 'b', 'i', 'u', 's', 'del', 'ins', 'mark',
+  'a',
+  'img',
+  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'div', 'span', 'section', 'article', 'details', 'summary',
+  'sup', 'sub',
+  'center',
+];
+
+/** Allowed HTML attributes */
+const ALLOWED_HTML_ATTRS = [
+  'href', 'src', 'alt', 'title', 'class', 'id',
+  'target', 'rel', 'width', 'height',
+  'colspan', 'rowspan', 'headers',
+  'open', 'style', 'align',
+];
+
+/** Convert GitHub blob URL to raw URL by adding ?raw=true */
+function convertToRawUrl(url: string): string {
+  if (url.includes('raw.githubusercontent.com') || url.includes('?raw=true')) {
+    return url;
+  }
+  if (url.includes('github.com') && url.includes('/blob/')) {
+    return `${url}${url.includes('?') ? '&' : '?'}raw=true`;
+  }
+  return url;
+}
+
+/** Sanitize HTML to prevent XSS */
+function sanitizeHtml(dirty: string): string {
+  return DOMPurify.sanitize(dirty, {
+    ALLOWED_TAGS: ALLOWED_HTML_TAGS,
+    ALLOWED_ATTR: ALLOWED_HTML_ATTRS,
+    ALLOW_DATA_ATTR: false,
+  });
+}
+
+/** Custom rehype plugin to sanitize HTML */
+const rehypeSanitize = () => {
+  return (tree: any) => {
+    const walk = (node: any) => {
+      if (node.type === 'raw') {
+        node.value = sanitizeHtml(node.value);
+      }
+      if (node.children) {
+        node.children.forEach(walk);
+      }
+      if (node.properties) {
+        Object.keys(node.properties).forEach((key) => {
+          if (key === 'style') {
+            const style = node.properties.style;
+            if (typeof style === 'string') {
+              node.properties.style = style
+                .replace(/javascript:/gi, '')
+                .replace(/expression\s*\(/gi, '')
+                .replace(/url\s*\(\s*["']?\s*javascript:/gi, 'url(');
+            }
+          }
+        });
+      }
+    };
+    walk(tree);
+  };
+};
+
+/**
+ * GitHub alert styles — mengikuti struktur asli GitHub:
+ * border-left berwarna + judul berwarna + ikon, TANPA background fill.
+ * Warna diambil dari token resmi GitHub (light theme).
+ */
+const ALERT_STYLES: Record<string, { color: string; label: string }> = {
+  note: { color: '#0969DA', label: 'Note' },
+  tip: { color: '#1A7F37', label: 'Tip' },
+  important: { color: '#8250DF', label: 'Important' },
+  warning: { color: '#9A6700', label: 'Warning' },
+  caution: { color: '#CF222E', label: 'Caution' },
+};
+
+/** Ikon kecil ala octicon, dibuat manual (bukan hasil salin dari library) */
+function AlertIcon({ type, color }: { type: string; color: string }) {
+  const common = { width: 16, height: 16, viewBox: '0 0 16 16', style: { flexShrink: 0 } };
+  switch (type) {
+    case 'tip':
+      return (
+        <svg {...common}>
+          <path
+            d="M8 1.5c-2.2 0-4 1.7-4 3.9 0 1.4.7 2.4 1.5 3.2.5.5.8 1 .9 1.6h3.2c.1-.6.4-1.1.9-1.6.8-.8 1.5-1.8 1.5-3.2 0-2.2-1.8-3.9-4-3.9z"
+            fill="none" stroke={color} strokeWidth="1.3" strokeLinejoin="round"
+          />
+          <line x1="6.2" y1="12.2" x2="9.8" y2="12.2" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <line x1="6.6" y1="14" x2="9.4" y2="14" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'important':
+      return (
+        <svg {...common}>
+          <path
+            d="M2 3.5c0-.8.7-1.5 1.5-1.5h9c.8 0 1.5.7 1.5 1.5v6c0 .8-.7 1.5-1.5 1.5H6.8L4 13.8V11H3.5C2.7 11 2 10.3 2 9.5v-6z"
+            fill="none" stroke={color} strokeWidth="1.3" strokeLinejoin="round"
+          />
+          <line x1="8" y1="4.6" x2="8" y2="7.2" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="8" cy="9" r="0.15" fill={color} stroke={color} strokeWidth="1.1" />
+        </svg>
+      );
+    case 'warning':
+      return (
+        <svg {...common}>
+          <path
+            d="M8 2.2 1.6 13.2c-.3.5.1 1.1.7 1.1h11.4c.6 0 1-.6.7-1.1L8.7 2.2c-.3-.5-1-.5-1.3 0z"
+            fill="none" stroke={color} strokeWidth="1.3" strokeLinejoin="round"
+          />
+          <line x1="8" y1="6.3" x2="8" y2="9.3" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="8" cy="11.6" r="0.2" fill={color} stroke={color} strokeWidth="1.1" />
+        </svg>
+      );
+    case 'caution':
+      return (
+        <svg {...common}>
+          <path
+            d="M5.2 1.8h5.6l3.4 3.4v5.6l-3.4 3.4H5.2L1.8 10.8V5.2z"
+            fill="none" stroke={color} strokeWidth="1.3" strokeLinejoin="round"
+          />
+          <line x1="8" y1="5.4" x2="8" y2="8.6" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="8" cy="10.6" r="0.2" fill={color} stroke={color} strokeWidth="1.1" />
+        </svg>
+      );
+    case 'note':
+    default:
+      return (
+        <svg {...common}>
+          <circle cx="8" cy="8" r="6.3" fill="none" stroke={color} strokeWidth="1.3" />
+          <line x1="8" y1="7.2" x2="8" y2="11.2" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="8" cy="4.9" r="0.9" fill={color} />
+        </svg>
+      );
+  }
+}
+
+/** Preprocess markdown to convert GitHub alerts to HTML */
+function preprocessAlerts(markdown: string): string {
+  // Step 1: Convert **text** and __text__ to HTML <strong> tags
+  // This ensures bold text renders even if rehype-raw interferes
+  let result = markdown.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  result = result.replace(/__(.+?)__/g, '<strong>$1</strong>');
+
+  // Step 2: Convert *text* and _text_ to HTML <em> tags
+  result = result.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  result = result.replace(/_(.+?)_/g, '<em>$1</em>');
+
+  // Step 3: Convert GitHub alerts
+  result = result.replace(
+    /^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*[:.]?\s*\n((?:>.*\n?)+)/gim,
+    (match, type, content) => {
+      const style = ALERT_STYLES[type.toLowerCase()];
+      if (!style) return match;
+
+      // Clean content - remove >  prefixes
+      const cleanContent = content
+        .split('\n')
+        .map(line => line.replace(/^>\s*/, ''))
+        .join('\n')
+        .trim();
+
+      return `<div class="github-alert github-alert-${type.toLowerCase()}">\n\n${cleanContent}\n\n</div>`;
+    }
+  );
+
+  return result;
+}
+
 interface VersionOption {
   tag: string;
   label: string;
@@ -22,25 +202,60 @@ export function PluginDetail() {
   const { plugins, loading, error } = useRegistry();
   const [imgError, setImgError] = useState<Record<string, boolean>>({});
   const [showVersionMenu, setShowVersionMenu] = useState(false);
+  const [readme, setReadme] = useState<string | null>(null);
+  const [readmeLoading, setReadmeLoading] = useState(false);
+  const [readmeError, setReadmeError] = useState(false);
 
   const plugin: PluginEntry | undefined = plugins.find(
     p => decodeURIComponent(slug ?? '') === p.id,
   );
 
+  // Gaya link ala GitHub: biru khas GitHub + underline
+  const markdownLinkStyle: React.CSSProperties = {
+    color: '#0969DA',
+    textDecoration: 'underline',
+    textDecorationColor: 'currentColor',
+    textUnderlineOffset: '2px',
+  };
+
+  useEffect(() => {
+    if (!plugin) return;
+
+    const fetchReadme = async () => {
+      setReadmeLoading(true);
+      setReadmeError(false);
+
+      const [owner, repo] = plugin.id.split('/');
+      const readmeUrl = `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/README.md`;
+
+      try {
+        const response = await fetch(readmeUrl);
+        if (response.ok) {
+          const text = await response.text();
+          if (text.length > 100 * 1024) {
+            setReadmeError(true);
+          } else {
+            setReadme(text);
+          }
+        } else {
+          setReadmeError(true);
+        }
+      } catch {
+        setReadmeError(true);
+      } finally {
+        setReadmeLoading(false);
+      }
+    };
+
+    fetchReadme();
+  }, [plugin]);
+
   if (loading) {
     return (
-      <div
-        className="page-container"
-        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', paddingTop: '64px', paddingBottom: '64px' }}
-      >
+      <div className="page-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', paddingTop: '64px', paddingBottom: '64px' }}>
         <Loader2 size={32} style={{ color: colors.brand, animation: 'spin 0.8s linear infinite', marginBottom: '12px' }} />
         <p style={{ color: colors.textMuted, fontSize: '14px' }}>Loading…</p>
-        <style>{`
-          @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-          }
-        `}</style>
+        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
@@ -49,15 +264,10 @@ export function PluginDetail() {
     return (
       <div className="page-container" style={{ paddingTop: '64px', textAlign: 'center' }}>
         <AlertCircle size={40} style={{ color: '#EF4444', marginBottom: '16px' }} />
-        <h1 style={{ fontSize: '22px', fontWeight: 700, color: colors.textPrimary, marginBottom: '8px' }}>
-          Failed to load
-        </h1>
-        <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '24px' }}>
-          {error}
-        </p>
+        <h1 style={{ fontSize: '22px', fontWeight: 700, color: colors.textPrimary, marginBottom: '8px' }}>Failed to load</h1>
+        <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '24px' }}>{error}</p>
         <Link to="/search" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: colors.brand, fontSize: '14px', fontWeight: 500 }}>
-          <ArrowLeft size={14} />
-          Back to search
+          <ArrowLeft size={14} /> Back to search
         </Link>
       </div>
     );
@@ -65,39 +275,12 @@ export function PluginDetail() {
 
   if (!plugin) {
     return (
-      <div
-        className="page-container"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          paddingTop: '64px',
-          paddingBottom: '64px',
-        }}
-      >
+      <div className="page-container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', paddingTop: '64px', paddingBottom: '64px' }}>
         <AlertCircle size={40} style={{ color: colors.textMuted, marginBottom: '16px' }} />
-        <h1 style={{ fontSize: '22px', fontWeight: 700, color: colors.textPrimary, marginBottom: '8px' }}>
-          Plugin not found
-        </h1>
-        <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '24px' }}>
-          No plugin with ID <code>{slug}</code> was found in the registry.
-        </p>
-        <Link
-          to="/search"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            color: colors.brand,
-            textDecoration: 'none',
-            fontSize: '14px',
-            fontWeight: 500,
-          }}
-        >
-          <ArrowLeft size={14} />
-          Back to search
+        <h1 style={{ fontSize: '22px', fontWeight: 700, color: colors.textPrimary, marginBottom: '8px' }}>Plugin not found</h1>
+        <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '24px' }}>No plugin with ID <code>{slug}</code> was found in the registry.</p>
+        <Link to="/search" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: colors.brand, textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+          <ArrowLeft size={14} /> Back to search
         </Link>
       </div>
     );
@@ -105,7 +288,6 @@ export function PluginDetail() {
 
   const isUnavailable = plugin.unavailable === true;
 
-  // Build version options: stable releases from all_tags + dev_build as a single list
   const versionOptions: VersionOption[] = [
     ...(plugin.all_tags ?? []).map(tag => ({
       tag,
@@ -123,292 +305,228 @@ export function PluginDetail() {
   const currentTag = plugin.tag || plugin.version;
   const currentDownloadUrl = plugin.download_url || `https://github.com/${plugin.id}/releases/latest`;
 
-  const iconUrl = (() => {
-    if (imgError[plugin.id]) return null;
-    return resolveIconUrl(plugin);
-  })();
+  const iconUrl = imgError[plugin.id] ? null : resolveIconUrl(plugin);
 
   return (
     <div className="page-container" style={{ paddingTop: '32px' }}>
-      {/* Back link */}
-      <Link
-        to="/search"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          fontSize: '13px',
-          color: colors.textMuted,
-          textDecoration: 'none',
-          marginBottom: '24px',
-        }}
-      >
-        <ArrowLeft size={14} />
-        Back to search
+      <Link to="/search" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: colors.textMuted, textDecoration: 'none', marginBottom: '24px' }}>
+        <ArrowLeft size={14} /> Back to search
       </Link>
 
       <div className="detail-layout">
-        {/* Main content */}
         <div>
-          {/* Plugin header */}
-          <div
-            style={{
-              display: 'flex',
-              gap: '16px',
-              alignItems: 'flex-start',
-              marginBottom: '32px',
-              flexWrap: 'wrap',
-            }}
-          >
-            {/* Icon */}
-            <div
-              style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '14px',
-                border: `1px solid ${colors.border}`,
-                backgroundColor: colors.surface,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                flexShrink: 0,
-              }}
-            >
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', marginBottom: '32px', flexWrap: 'wrap' }}>
+            <div style={{ width: '64px', height: '64px', borderRadius: '14px', border: `1px solid ${colors.border}`, backgroundColor: colors.surface, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
               {iconUrl ? (
-                <img
-                  src={iconUrl}
-                  alt={`${plugin.name} icon`}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                  onError={() => setImgError(e => ({ ...e, [plugin.id]: true }))}
-                />
+                <img src={iconUrl} alt={`${plugin.name} icon`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={() => setImgError(e => ({ ...e, [plugin.id]: true }))} />
               ) : (
-                <span style={{ fontSize: '28px' }} aria-hidden="true">🧩</span>
+                <span style={{ fontSize: '28px' }}>🧩</span>
               )}
             </div>
 
             <div style={{ flex: 1, minWidth: '200px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                <h1 style={{ fontSize: 'clamp(20px, 4vw, 28px)', fontWeight: 700, color: colors.textPrimary }}>
-                  {plugin.name}
-                </h1>
+                <h1 style={{ fontSize: 'clamp(20px, 4vw, 28px)', fontWeight: 700, color: colors.textPrimary }}>{plugin.name}</h1>
+                {plugin.featured && <FeaturedBadge />}
                 {isUnavailable && (
-                  <span style={{
-                    borderRadius: '9999px',
-                    padding: '2px 8px',
-                    fontSize: '11px',
-                    fontWeight: 500,
-                    backgroundColor: '#FEF3C7',
-                    color: '#92400E',
-                    border: '1px solid #FCD34D',
-                  }}>
-                    Unavailable
-                  </span>
+                  <span style={{ borderRadius: '9999px', padding: '2px 8px', fontSize: '11px', fontWeight: 500, backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D' }}>Unavailable</span>
                 )}
               </div>
-
-              <p style={{ fontSize: '13px', color: colors.textSecondary, marginBottom: '8px' }}>
-                by {plugin.author.join(', ')} • API {plugin.api.join(', ')}
-              </p>
-
+              <p style={{ fontSize: '13px', color: colors.textSecondary, marginBottom: '8px' }}>by {formatAuthors(plugin.author)} • API {plugin.api.join(', ')}</p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                {plugin.featured && <FeaturedBadge />}
                 {plugin.fork && <ForkBadge forkedFrom={plugin.forked_from} />}
                 <Badge tier={plugin.build_tier} />
-                <span style={{
-                  borderRadius: '9999px',
-                  padding: '2px 8px',
-                  fontSize: '11px',
-                  fontWeight: 500,
-                  backgroundColor: colors.card,
-                  color: colors.textMuted,
-                  border: `1px solid ${colors.border}`,
-                }}>
+                <span style={{ borderRadius: '9999px', padding: '2px 8px', fontSize: '11px', fontWeight: 500, backgroundColor: colors.card, color: colors.textMuted, border: `1px solid ${colors.border}` }}>
                   {CATEGORY_LABELS[plugin.category]}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Description */}
+          <section style={{ marginBottom: '32px' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, marginBottom: '16px' }}>Stats</h2>
+            <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Download size={16} style={{ color: colors.textMuted }} />
+                <span style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, fontVariantNumeric: 'tabular-nums' }}>
+                  {(plugin.download_count ?? 0).toLocaleString()}
+                  {plugin.download_total != null && plugin.download_total !== plugin.download_count && (
+                    <span style={{ color: colors.textMuted }}> / <span style={{ opacity: 0.7 }}>{plugin.download_total.toLocaleString()}</span></span>
+                  )}
+                </span>
+                <span style={{ fontSize: '13px', color: colors.textMuted }}>downloads</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Star size={16} style={{ color: colors.textMuted, fill: colors.textMuted }} />
+                <span style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, fontVariantNumeric: 'tabular-nums' }}>
+                  {(plugin.stargazers_count >= 0 ? plugin.stargazers_count : 0).toLocaleString()}
+                </span>
+                <span style={{ fontSize: '13px', color: colors.textMuted }}>stars</span>
+              </div>
+            </div>
+          </section>
+
           {plugin.description && (
             <section style={{ marginBottom: '32px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, marginBottom: '12px' }}>
-                Description
-              </h2>
-              <p style={{ fontSize: '14px', color: colors.textSecondary, lineHeight: 1.7 }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, marginBottom: '12px' }}>Description</h2>
+              <ReactMarkdown
+                components={{
+                  p: ({ children }) => <p style={{ fontSize: '14px', color: colors.textSecondary, lineHeight: 1.7, marginBottom: '12px' }}>{children}</p>,
+                  a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" style={markdownLinkStyle}>{children}</a>,
+                  code: ({ children }) => <code style={{ fontSize: '13px', backgroundColor: colors.card, padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>{children}</code>,
+                  ul: ({ children }) => <ul style={{ fontSize: '14px', color: colors.textSecondary, paddingLeft: '20px', marginBottom: '12px' }}>{children}</ul>,
+                  ol: ({ children }) => <ol style={{ fontSize: '14px', color: colors.textSecondary, paddingLeft: '20px', marginBottom: '12px' }}>{children}</ol>,
+                  li: ({ children }) => <li style={{ marginBottom: '4px', lineHeight: 1.6 }}>{children}</li>,
+                  strong: ({ children }) => <strong style={{ fontWeight: 600, color: 'inherit' }}>{children}</strong>,
+                }}
+              >
                 {plugin.description}
-              </p>
+              </ReactMarkdown>
             </section>
           )}
 
-          {/* Stats: downloads + stars */}
-          <section style={{ marginBottom: '32px' }}>
-              <h2 style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, marginBottom: '16px' }}>
-                Stats
-              </h2>
-              <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Download size={16} style={{ color: colors.textMuted }} />
-                  <span style={{
-                    fontSize: '16px',
-                    fontWeight: 600,
-                    color: colors.textPrimary,
-                    fontVariantNumeric: 'tabular-nums',
-                  }}>
-                    {(plugin.download_count != null ? plugin.download_count : 0).toLocaleString()}
-                    {plugin.download_total != null && plugin.download_total !== plugin.download_count && (
-                      <span style={{ color: colors.textMuted }}>
-                        {' '}/{' '}
-                        <span style={{ opacity: 0.7 }}>{plugin.download_total.toLocaleString()}</span>
-                      </span>
-                    )}
-                  </span>
-                  <span style={{ fontSize: '13px', color: colors.textMuted }}>downloads</span>
+          {(readme || readmeLoading) && (
+            <section style={{ marginBottom: '32px' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, marginBottom: '12px' }}>README</h2>
+              {readmeLoading ? (
+                <p style={{ fontSize: '13px', color: colors.textMuted }}>Loading README...</p>
+              ) : readme ? (
+                <div className="markdown-body" style={{ backgroundColor: colors.card, border: `1px solid ${colors.border}`, borderRadius: '12px', padding: '24px', fontSize: '14px', color: colors.textSecondary, lineHeight: 1.7 }}>
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[rehypeRaw, rehypeSanitize]}
+                    components={{
+                      div: ({ className, children, ...props }) => {
+                        // Handle GitHub alerts — gaya asli GitHub: border kiri + judul berwarna + ikon
+                        if (className?.startsWith('github-alert github-alert-')) {
+                          const type = className.replace('github-alert github-alert-', '');
+                          const style = ALERT_STYLES[type] || ALERT_STYLES.note;
+                          return (
+                            <div
+                              style={{
+                                borderLeft: `4px solid ${style.color}`,
+                                padding: '0 16px',
+                                marginBottom: '16px',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 600, color: style.color, margin: '8px 0' }}>
+                                <AlertIcon type={type} color={style.color} />
+                                {style.label}
+                              </div>
+                              <div style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '8px' }}>{children}</div>
+                            </div>
+                          );
+                        }
+                        return <div {...props}>{children}</div>;
+                      },
+                      a: ({ href, children }) => {
+                        if (href?.toLowerCase().startsWith('javascript:')) return <span>{children}</span>;
+                        return <a href={href} target="_blank" rel="noopener noreferrer" style={markdownLinkStyle}>{children}</a>;
+                      },
+                      code: ({ className, children }) => {
+                        const isInline = !className;
+                        return isInline ? (
+                          <code style={{ fontSize: '13px', backgroundColor: colors.bg, padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>{children}</code>
+                        ) : (
+                          <code className={className} style={{ fontFamily: 'monospace' }}>{children}</code>
+                        );
+                      },
+                      pre: ({ children }) => (
+                        <pre style={{ backgroundColor: colors.bg, border: `1px solid ${colors.border}`, padding: '16px', borderRadius: '8px', overflow: 'auto', fontSize: '13px', marginBottom: '12px' }}>
+                          {children}
+                        </pre>
+                      ),
+                      blockquote: ({ children }) => (
+                        <blockquote style={{ borderLeft: `3px solid ${colors.border}`, paddingLeft: '16px', marginLeft: 0, marginBottom: '12px', color: colors.textMuted }}>
+                          {children}
+                        </blockquote>
+                      ),
+                      table: ({ children }) => (
+                        <div style={{ overflowX: 'auto', marginBottom: '12px' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', backgroundColor: colors.card }}>{children}</table>
+                        </div>
+                      ),
+                      thead: ({ children }) => <thead style={{ backgroundColor: colors.bg }}>{children}</thead>,
+                      tbody: ({ children }) => <tbody style={{ backgroundColor: colors.card }}>{children}</tbody>,
+                      tr: ({ children }) => <tr style={{ backgroundColor: 'inherit' }}>{children}</tr>,
+                      th: ({ children }) => (
+                        <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: colors.textPrimary, backgroundColor: colors.bg, borderBottom: `1px solid ${colors.border}` }}>
+                          {children}
+                        </th>
+                      ),
+                      td: ({ children }) => (
+                        <td style={{ padding: '10px 14px', color: colors.textSecondary, backgroundColor: colors.card, borderBottom: `1px solid ${colors.border}` }}>
+                          {children}
+                        </td>
+                      ),
+                      hr: () => <hr style={{ border: 'none', borderTop: `1px solid ${colors.border}`, margin: '20px 0' }} />,
+                      p: ({ children }) => <p style={{ marginBottom: '12px', lineHeight: 1.7 }}>{children}</p>,
+                      em: ({ children }) => <em style={{ fontStyle: 'italic' }}>{children}</em>,
+                      strong: ({ children }) => <strong style={{ fontWeight: 600, color: 'inherit' }}>{children}</strong>,
+                      b: ({ children }) => <b style={{ fontWeight: 600, color: 'inherit' }}>{children}</b>,
+                      del: ({ children }) => <del style={{ textDecoration: 'line-through' }}>{children}</del>,
+                      mark: ({ children }) => <mark style={{ backgroundColor: '#FEF08A' }}>{children}</mark>,
+                      ul: ({ children }) => <ul style={{ paddingLeft: '20px', marginBottom: '12px' }}>{children}</ul>,
+                      ol: ({ children }) => <ol style={{ paddingLeft: '20px', marginBottom: '12px' }}>{children}</ol>,
+                      li: ({ children }) => <li style={{ marginBottom: '4px' }}>{children}</li>,
+                      h1: ({ children }) => <h1 style={{ fontSize: '20px', fontWeight: 700, color: colors.textPrimary, marginBottom: '12px', marginTop: '24px' }}>{children}</h1>,
+                      h2: ({ children }) => <h2 style={{ fontSize: '18px', fontWeight: 600, color: colors.textPrimary, marginBottom: '10px', marginTop: '20px' }}>{children}</h2>,
+                      h3: ({ children }) => <h3 style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, marginBottom: '8px', marginTop: '16px' }}>{children}</h3>,
+                      h4: ({ children }) => <h4 style={{ fontSize: '14px', fontWeight: 600, color: colors.textPrimary, marginBottom: '6px', marginTop: '12px' }}>{children}</h4>,
+                      img: ({ src, alt, align }) => {
+                        const rawSrc = convertToRawUrl(src || '');
+
+                        const baseStyle: React.CSSProperties = { maxWidth: '100%', height: 'auto', marginTop: '16px', marginBottom: '16px' };
+
+                        const isBadge = src?.includes('shields.io') || src?.includes('badge.fury.io') || src?.includes('img.shields.io') || alt?.toLowerCase().includes('badge');
+
+                        if (isBadge) return <img src={rawSrc} alt={alt || ''} loading="lazy" style={{ ...baseStyle, display: 'inline-block', verticalAlign: 'middle' }} />;
+
+                        let floatStyle: 'left' | 'right' | 'center' | undefined;
+                        if (align === 'left') floatStyle = 'left';
+                        else if (align === 'right') floatStyle = 'right';
+                        else if (align === 'center') floatStyle = 'center';
+
+                        if (floatStyle === 'left') return <img src={rawSrc} alt={alt || ''} style={{ ...baseStyle, float: 'left', marginRight: '16px' }} loading="lazy" />;
+                        if (floatStyle === 'right') return <img src={rawSrc} alt={alt || ''} style={{ ...baseStyle, float: 'right', marginLeft: '16px' }} loading="lazy" />;
+                        if (floatStyle === 'center') return <img src={rawSrc} alt={alt || ''} style={{ ...baseStyle, display: 'block', marginLeft: 'auto', marginRight: 'auto' }} loading="lazy" />;
+                        return <img src={rawSrc} alt={alt || ''} style={baseStyle} loading="lazy" />;
+                      },
+                    }}
+                  >
+                    {preprocessAlerts(readme)}
+                  </ReactMarkdown>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Star size={16} style={{ color: colors.textMuted, fill: colors.textMuted }} />
-                  <span style={{
-                    fontSize: '16px',
-                    fontWeight: 600,
-                    color: colors.textPrimary,
-                    fontVariantNumeric: 'tabular-nums',
-                  }}>
-                    {(plugin.stargazers_count >= 0 ? plugin.stargazers_count : 0).toLocaleString()}
-                  </span>
-                  <span style={{ fontSize: '13px', color: colors.textMuted }}>stars</span>
-                </div>
-              </div>
+              ) : readmeError ? (
+                <p style={{ fontSize: '13px', color: colors.textMuted }}>README not available.</p>
+              ) : null}
             </section>
+          )}
         </div>
 
-        {/* Sidebar */}
         <aside style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-
-          {/* Download button — standalone */}
           {!isUnavailable && (
-            <a
-              href={currentDownloadUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                height: '44px',
-                paddingLeft: '20px',
-                paddingRight: '20px',
-                borderRadius: '10px',
-                backgroundColor: colors.brand,
-                color: '#FFFFFF',
-                fontSize: '14px',
-                fontWeight: 600,
-                textDecoration: 'none',
-              }}
-            >
-              <Download size={16} />
-              Download {currentTag}
+            <a href={currentDownloadUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', height: '44px', paddingLeft: '20px', paddingRight: '20px', borderRadius: '10px', backgroundColor: colors.brand, color: '#FFFFFF', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>
+              <Download size={16} /> Download {currentTag}
             </a>
           )}
 
-          {/* Version dropdown — separate toggleable section */}
           {versionOptions.length > 1 && (
-            <div style={{
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.card,
-              overflow: 'hidden',
-              borderRadius: '10px',
-            }}>
-              {/* Toggle button */}
-              <button
-                onClick={() => setShowVersionMenu(!showVersionMenu)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  padding: '10px 14px',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: colors.textPrimary,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px',
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  borderBottom: showVersionMenu ? 'none' : `1px solid ${colors.border}`,
-                  cursor: 'pointer',
-                }}
-              >
+            <div style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.card, overflow: 'hidden', borderRadius: '10px' }}>
+              <button onClick={() => setShowVersionMenu(!showVersionMenu)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '10px 14px', fontSize: '11px', fontWeight: 600, color: colors.textPrimary, textTransform: 'uppercase', letterSpacing: '0.5px', backgroundColor: 'transparent', border: 'none', borderBottom: showVersionMenu ? 'none' : `1px solid ${colors.border}`, cursor: 'pointer' }}>
                 <span>RELEASE BUILD</span>
-                <ChevronDown
-                  size={12}
-                  style={{
-                    transform: showVersionMenu ? 'rotate(180deg)' : 'none',
-                    transition: 'transform 0.15s ease',
-                  }}
-                />
+                <ChevronDown size={12} style={{ transform: showVersionMenu ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
               </button>
-
-              {/* Dropdown options */}
               {showVersionMenu && (
                 <div>
                   {versionOptions.map((opt, idx) => (
-                    <a
-                      key={opt.tag}
-                      href={opt.download_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '12px 14px',
-                        fontSize: '13px',
-                        color: opt.tag === currentTag ? colors.textPrimary : colors.textSecondary,
-                        textDecoration: 'none',
-                        borderBottom: idx < versionOptions.length - 1 ? `1px solid ${colors.border}` : 'none',
-                        backgroundColor: opt.tag === currentTag ? `${colors.brand}10` : 'transparent',
-                      }}
-                      onMouseEnter={e => {
-                        if (opt.tag !== currentTag) {
-                          (e.currentTarget as HTMLElement).style.backgroundColor = colors.border;
-                        }
-                      }}
-                      onMouseLeave={e => {
-                        (e.currentTarget as HTMLElement).style.backgroundColor =
-                          opt.tag === currentTag ? `${colors.brand}10` : 'transparent';
-                      }}
-                    >
-                      {/* Left: version tag */}
-                      <span style={{ fontFamily: 'monospace' }}>
-                        {opt.label}
-                      </span>
-
-                      {/* Right: badge + checkmark */}
+                    <a key={opt.tag} href={opt.download_url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', fontSize: '13px', color: opt.tag === currentTag ? colors.textPrimary : colors.textSecondary, textDecoration: 'none', borderBottom: idx < versionOptions.length - 1 ? `1px solid ${colors.border}` : 'none', backgroundColor: opt.tag === currentTag ? `${colors.brand}10` : 'transparent' }}>
+                      <span style={{ fontFamily: 'monospace' }}>{opt.label}</span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         {opt.isNightly ? (
-                          <span style={{
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            color: '#7C3AED',
-                            backgroundColor: '#EDE9FE',
-                            padding: '2px 8px',
-                            borderRadius: '9999px',
-                          }}>
-                            nightly
-                          </span>
+                          <span style={{ fontSize: '10px', fontWeight: 600, color: '#7C3AED', backgroundColor: '#EDE9FE', padding: '2px 8px', borderRadius: '9999px' }}>nightly</span>
                         ) : opt.tag === currentTag ? (
-                          <span style={{
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            color: '#16A34A',
-                            backgroundColor: '#DCFCE7',
-                            padding: '2px 8px',
-                            borderRadius: '9999px',
-                          }}>
-                            latest
-                          </span>
+                          <span style={{ fontSize: '10px', fontWeight: 600, color: '#16A34A', backgroundColor: '#DCFCE7', padding: '2px 8px', borderRadius: '9999px' }}>latest</span>
                         ) : null}
                       </span>
                     </a>
@@ -418,68 +536,25 @@ export function PluginDetail() {
             </div>
           )}
 
-          {/* View on GitHub */}
-          <a
-            href={plugin.repo_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              height: '44px',
-              paddingLeft: '20px',
-              paddingRight: '20px',
-              borderRadius: '10px',
-              backgroundColor: colors.card,
-              color: colors.textPrimary,
-              fontSize: '14px',
-              fontWeight: 500,
-              textDecoration: 'none',
-              border: `1px solid ${colors.border}`,
-              transition: 'background-color 0.15s ease',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLAnchorElement).style.backgroundColor = colors.border;
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLAnchorElement).style.backgroundColor = colors.card;
-            }}
-          >
-            <Github size={16} />
-            View on GitHub
+          <a href={plugin.repo_url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', height: '44px', paddingLeft: '20px', paddingRight: '20px', borderRadius: '10px', backgroundColor: colors.card, color: colors.textPrimary, fontSize: '14px', fontWeight: 500, textDecoration: 'none', border: `1px solid ${colors.border}`, transition: 'background-color 0.15s ease' }}>
+            <Github size={16} /> View on GitHub
           </a>
 
-          {/* Info card */}
-          <div
-            style={{
-              borderRadius: '12px',
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.card,
-              padding: '16px',
-            }}
-          >
-            <h3 style={{ fontSize: '13px', fontWeight: 600, color: colors.textPrimary, marginBottom: '12px' }}>
-              Plugin Info
-            </h3>
+          <div style={{ borderRadius: '12px', border: `1px solid ${colors.border}`, backgroundColor: colors.card, padding: '16px' }}>
+            <h3 style={{ fontSize: '13px', fontWeight: 600, color: colors.textPrimary, marginBottom: '12px' }}>Plugin Info</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {[
                 { label: 'Version', value: plugin.tag || plugin.version },
                 { label: 'API', value: plugin.api.join(', ') },
                 { label: 'Category', value: CATEGORY_LABELS[plugin.category] },
-                { label: 'Authors', value: plugin.author.join(', ') },
+                { label: 'Authors', value: formatAuthors(plugin.author) },
                 { label: 'Build', value: plugin.build_tier ?? 'unknown' },
                 { label: 'Tags', value: `${(plugin.all_tags ?? []).length} submitted` },
-                ...(plugin.fork && plugin.forked_from
-                  ? [{ label: 'Forked from', value: plugin.forked_from }]
-                  : []),
+                ...(plugin.fork && plugin.forked_from ? [{ label: 'Forked from', value: plugin.forked_from }] : []),
               ].map(({ label, value }) => (
                 <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
                   <span style={{ fontSize: '12px', color: colors.textMuted }}>{label}</span>
-                  <span style={{ fontSize: '12px', fontWeight: 500, color: colors.textSecondary, textAlign: 'right', wordBreak: 'break-word' }}>
-                    {value}
-                  </span>
+                  <span style={{ fontSize: '12px', fontWeight: 500, color: colors.textSecondary, textAlign: 'right', wordBreak: 'break-word' }}>{value}</span>
                 </div>
               ))}
             </div>

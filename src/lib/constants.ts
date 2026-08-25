@@ -3,6 +3,11 @@
  */
 
 /**
+ * Brand name for display purposes.
+ */
+export const BRAND_NAME = 'Axolotl-PM';
+
+/**
  * URL to Axolotl's own default plugin icon.
  * Used as the final fallback in the three-tier icon resolution chain
  * (submitted icon_path → assets/icon.png → this constant).

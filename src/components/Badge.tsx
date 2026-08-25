@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertTriangle, Star, GitFork } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, GitFork } from 'lucide-react';
 import type { BuildTier } from '../types/plugin';
 
 /**
@@ -62,7 +62,7 @@ export function Badge({ tier }: { tier: BuildTier }) {
 
 /**
  * Renders the featured badge for a plugin.
- * Gold star badge for featured plugins.
+ * Elegant green badge to stand out from other badges.
  */
 export function FeaturedBadge() {
   return (
@@ -71,19 +71,19 @@ export function FeaturedBadge() {
         display: 'inline-flex',
         alignItems: 'center',
         gap: '4px',
-        borderRadius: '9999px',
+        borderRadius: '6px',
         paddingLeft: '8px',
         paddingRight: '8px',
-        paddingTop: '2px',
-        paddingBottom: '2px',
+        paddingTop: '3px',
+        paddingBottom: '3px',
         fontSize: '11px',
-        fontWeight: 500,
-        backgroundColor: '#FEF9C3',
-        color: '#854D0E',
-        border: '1px solid #FCD34D',
+        fontWeight: 600,
+        backgroundColor: 'transparent',
+        color: '#16A34A',
+        border: '1.5px solid #16A34A',
+        letterSpacing: '0.3px',
       }}
     >
-      <Star size={12} style={{ fill: '#EAB308' }} />
       Featured
     </span>
   );

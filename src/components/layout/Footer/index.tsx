@@ -34,9 +34,9 @@ export function Footer() {
                 href="https://github.com/axolotl-pm"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ color: colors.brand, textDecoration: 'none' }}
+                style={{ color: colors.brand, textDecoration: 'none', fontWeight: 600 }}
               >
-                axolotl-pm
+                Axolotl-PM
               </a>
               . Download links point directly to plugin repositories.
             </span>

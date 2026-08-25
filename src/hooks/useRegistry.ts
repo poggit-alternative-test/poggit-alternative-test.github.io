@@ -8,6 +8,10 @@
 import { useState, useEffect } from 'react';
 import type { PluginEntry } from '@/types/plugin';
 import { REGISTRY_INDEX_URL } from '@/lib/constants';
+import { MOCK_PLUGINS } from '@/lib/mock-data';
+
+/** Toggle to use mock data instead of fetching from GitHub */
+const USE_MOCK_DATA = false;
 
 interface UseRegistryResult {
   plugins: PluginEntry[];
@@ -25,21 +29,9 @@ export function useRegistry(): UseRegistryResult {
 
     const fetchPlugins = async () => {
       try {
-        const response = await fetch(REGISTRY_INDEX_URL);
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch registry (HTTP ${response.status})`);
-        }
-
-        const data = await response.json();
-        // data/index.json is a flat array of entries.
-        if (!Array.isArray(data)) {
-          throw new Error('Invalid registry data format');
-        }
-
-        if (!cancelled) {
-          // Sort: featured first (by featured_marked_at descending), then by approved_at descending
-          const sorted = (data as PluginEntry[]).sort((a, b) => {
+        // Sort function used for both mock and real data
+        const sortPlugins = (data: PluginEntry[]): PluginEntry[] => {
+          return data.sort((a, b) => {
             // Featured plugins first
             if (a.featured && !b.featured) return -1;
             if (!a.featured && b.featured) return 1;
@@ -56,8 +48,33 @@ export function useRegistry(): UseRegistryResult {
             const bTime = new Date(b.approved_at).getTime();
             return bTime - aTime;
           });
+        };
 
-          setPlugins(sorted);
+        if (USE_MOCK_DATA) {
+          // Use mock data directly
+          if (!cancelled) {
+            setPlugins(sortPlugins([...MOCK_PLUGINS]));
+            setError(null);
+            setLoading(false);
+          }
+          return;
+        }
+
+        // Fetch from GitHub
+        const response = await fetch(REGISTRY_INDEX_URL);
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch registry (HTTP ${response.status})`);
+        }
+
+        const data = await response.json();
+        // data/index.json is a flat array of entries.
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid registry data format');
+        }
+
+        if (!cancelled) {
+          setPlugins(sortPlugins(data));
           setError(null);
         }
       } catch (err) {

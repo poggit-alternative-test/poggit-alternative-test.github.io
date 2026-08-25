@@ -4,6 +4,7 @@ import type { PluginEntry } from '../types/plugin';
 import { CATEGORY_LABELS } from '../types/plugin';
 import { Badge, FeaturedBadge, ForkBadge } from './Badge';
 import { resolveIconUrl } from '../lib/iconResolver';
+import { formatAuthors } from '../lib/format';
 
 interface PluginCardProps {
   plugin: PluginEntry;
@@ -43,7 +44,7 @@ export function PluginCard({ plugin }: PluginCardProps) {
         t.style.boxShadow = 'none';
       }}
     >
-      {/* Header row: icon + name + badge */}
+      {/* Header row: icon + name + badges */}
       <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
         {/* Icon */}
         <div
@@ -76,26 +77,30 @@ export function PluginCard({ plugin }: PluginCardProps) {
 
         {/* Name + meta */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <span
-              style={{
-                fontSize: '15px',
-                fontWeight: 600,
-                color: 'var(--color-text-primary)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {plugin.name}
-            </span>
-            {isUnavailable && (
-              <AlertCircle size={14} style={{ color: 'var(--color-text-muted)', flexShrink: 0 }} />
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+            <div style={{ minWidth: 0 }}>
+              <span
+                title={plugin.name}
+                style={{
+                  display: 'block',
+                  fontSize: '15px',
+                  fontWeight: 600,
+                  color: 'var(--color-text-primary)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {plugin.name}
+              </span>
+              <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                by {formatAuthors(plugin.author)}
+              </p>
+            </div>
+            {plugin.featured && (
+              <FeaturedBadge />
             )}
           </div>
-          <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-            by {plugin.author.join(', ')}
-          </p>
         </div>
       </div>
 
@@ -116,9 +121,8 @@ export function PluginCard({ plugin }: PluginCardProps) {
         </p>
       )}
 
-      {/* Footer: featured badge + fork badge + tier badge + category + version */}
+      {/* Footer: fork badge + tier badge + category + version */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        {plugin.featured && <FeaturedBadge />}
         {plugin.fork && <ForkBadge forkedFrom={plugin.forked_from} />}
         <Badge tier={plugin.build_tier} />
         <span
