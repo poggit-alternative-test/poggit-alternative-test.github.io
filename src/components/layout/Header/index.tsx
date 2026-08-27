@@ -1,202 +1,303 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Search, Menu, X, Package, Sun, Moon } from 'lucide-react';
+import { Sun, Moon, Menu, X } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
 export function Header() {
-  const { colors, resolvedMode, toggleMode } = useTheme();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { resolvedMode, toggleMode } = useTheme();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const isDark = resolvedMode === 'dark';
 
-  const navLinkStyle = (isActive: boolean) => ({
-    fontSize: '14px',
-    fontWeight: 500,
-    color: isActive ? colors.textPrimary : colors.textMuted,
-    textDecoration: 'none',
-    padding: '6px 12px',
-    borderRadius: '8px',
-    transition: 'all 0.15s ease',
-    backgroundColor: isActive ? colors.card : 'transparent',
-  });
+  // Close mobile menu on resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 640) {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
-  const iconBtnStyle = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '36px',
-    height: '36px',
-    borderRadius: '8px',
-    border: 'none',
-    background: 'transparent',
-    cursor: 'pointer',
-    color: colors.textMuted,
-    transition: 'all 0.15s ease',
-    flexShrink: 0,
-  };
+  // Track scroll for effect
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Colors - theme-aware
+  const bg = isDark ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.9)';
+  const border = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)';
+  const borderHover = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)';
+  const text = isDark ? '#F1F5F9' : '#0F172A';
+  const muted = isDark ? '#64748B' : '#94A3B8';
+  const activeColor = isDark ? '#38BDF8' : '#0EA5E9';
+  const activeBg = isDark ? 'rgba(56, 189, 248, 0.1)' : 'rgba(14, 165, 233, 0.08)';
+  const accentColor = isDark ? '#38BDF8' : '#0EA5E9';
 
   return (
     <header
       style={{
-        height: '56px',
-        borderBottom: `1px solid ${colors.border}`,
-        backgroundColor: colors.bg,
-        position: 'sticky',
+        position: 'fixed',
         top: 0,
-        zIndex: 50,
+        left: 0,
+        right: 0,
+        zIndex: 100,
+        background: bg,
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        borderBottom: `1px solid ${scrolled ? border : 'transparent'}`,
+        transition: 'all 0.3s ease',
       }}
     >
+      {/* Subtle top line accent */}
       <div
         style={{
-          maxWidth: '1280px',
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '2px',
+          background: `linear-gradient(90deg, ${accentColor}, transparent 50%)`,
+          opacity: scrolled ? 0.8 : 0,
+          transition: 'opacity 0.3s ease',
+        }}
+      />
+
+      <nav
+        style={{
+          maxWidth: '1200px',
           margin: '0 auto',
-          paddingLeft: '24px',
-          paddingRight: '24px',
-          height: '100%',
+          padding: '0 24px',
+          height: '56px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}
       >
-        {/* ── Left: Logo + Nav ─────────────────────────────── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link
-            to="/"
+        {/* Logo */}
+        <Link
+          to="/"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            textDecoration: 'none',
+            transition: 'transform 0.2s ease',
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
+          onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+        >
+          <img
+            src="/axolotl-logo.svg"
+            alt="Axolotl"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              textDecoration: 'none',
-              flexShrink: 0,
+              height: '30px',
+              width: '30px',
+              borderRadius: '6px',
             }}
-            aria-label="Axolotl Plugin Registry home"
-          >
-            <img
-              src="/axolotl-logo.svg"
-              alt="Axolotl Plugin Registry"
-              style={{ height: '32px', width: 'auto' }}
-            />
-          </Link>
+          />
+        </Link>
 
-          {/* Desktop nav — hidden on mobile via CSS */}
-          <nav
-            className="desktop-nav"
-            style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-          >
-            <NavLink to="/" end style={({ isActive }) => navLinkStyle(isActive)}>
-              Home
-            </NavLink>
-            <NavLink to="/plugins" style={({ isActive }) => navLinkStyle(isActive)}>
-              Plugins
-            </NavLink>
-            <NavLink to="/about" style={({ isActive }) => navLinkStyle(isActive)}>
-              About
-            </NavLink>
-          </nav>
-        </div>
-
-        {/* ── Right: Actions ──────────────────────────────── */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          {/* Search icon — desktop only */}
-          <Link
-            to="/plugins"
-            className="hide-on-tablet"
-            style={iconBtnStyle}
-            aria-label="Browse plugins"
-          >
-            <Search size={18} />
-          </Link>
-
-          {/* Theme toggle */}
-          <button
-            onClick={toggleMode}
-            style={iconBtnStyle}
-            aria-label={`Switch to ${resolvedMode === 'dark' ? 'light' : 'dark'} mode`}
-          >
-            {resolvedMode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-
-          {/* Mobile hamburger — hidden on desktop (≥1024px) via CSS */}
-          <button
-            className="hide-on-tablet"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            style={iconBtnStyle}
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-      </div>
-
-      {/* ── Mobile menu ─────────────────────────────────── */}
-      {mobileMenuOpen && (
+        {/* Desktop Nav */}
         <div
           style={{
-            position: 'absolute',
-            top: '56px',
-            left: 0,
-            right: 0,
-            backgroundColor: colors.bg,
-            borderBottom: `1px solid ${colors.border}`,
-            padding: '12px',
             display: 'flex',
-            flexDirection: 'column',
-            gap: '4px',
+            alignItems: 'center',
+            gap: '2px',
           }}
+          className="desktop-nav"
         >
-          <Link
+          <NavLink
             to="/"
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '10px 12px',
+            end
+            style={({ isActive }) => ({
+              padding: '8px 16px',
               borderRadius: '8px',
-              color: colors.textPrimary,
-              textDecoration: 'none',
               fontSize: '14px',
-              fontWeight: 500,
-            }}
+              fontWeight: isActive ? 600 : 500,
+              color: isActive ? activeColor : muted,
+              backgroundColor: isActive ? activeBg : 'transparent',
+              textDecoration: 'none',
+              transition: 'all 0.2s ease',
+            })}
           >
-            <Package size={16} />
             Home
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             to="/plugins"
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '10px 12px',
+            style={({ isActive }) => ({
+              padding: '8px 16px',
               borderRadius: '8px',
-              color: colors.textPrimary,
-              textDecoration: 'none',
               fontSize: '14px',
-              fontWeight: 500,
-            }}
+              fontWeight: isActive ? 600 : 500,
+              color: isActive ? activeColor : muted,
+              backgroundColor: isActive ? activeBg : 'transparent',
+              textDecoration: 'none',
+              transition: 'all 0.2s ease',
+            })}
           >
-            <Search size={16} />
             Plugins
-          </Link>
-          <Link
+          </NavLink>
+          <NavLink
             to="/about"
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '10px 12px',
+            style={({ isActive }) => ({
+              padding: '8px 16px',
               borderRadius: '8px',
-              color: colors.textPrimary,
-              textDecoration: 'none',
               fontSize: '14px',
-              fontWeight: 500,
-            }}
+              fontWeight: isActive ? 600 : 500,
+              color: isActive ? activeColor : muted,
+              backgroundColor: isActive ? activeBg : 'transparent',
+              textDecoration: 'none',
+              transition: 'all 0.2s ease',
+            })}
           >
             About
-          </Link>
+          </NavLink>
         </div>
-      )}
+
+        {/* Actions */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {/* Theme Toggle */}
+          <button
+            onClick={toggleMode}
+            style={{
+              width: '36px',
+              height: '36px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'transparent',
+              border: `1px solid ${border}`,
+              borderRadius: '8px',
+              cursor: 'pointer',
+              color: muted,
+              transition: 'all 0.2s ease',
+            }}
+            aria-label="Toggle theme"
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = borderHover;
+              e.currentTarget.style.color = text;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = border;
+              e.currentTarget.style.color = muted;
+            }}
+          >
+            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="mobile-menu-btn"
+            style={{
+              width: '36px',
+              height: '36px',
+              display: 'none',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'transparent',
+              border: `1px solid ${border}`,
+              borderRadius: '8px',
+              cursor: 'pointer',
+              color: muted,
+              transition: 'all 0.2s ease',
+            }}
+            aria-label="Toggle menu"
+          >
+            {mobileOpen ? <X size={16} /> : <Menu size={16} />}
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Nav */}
+      <div
+        style={{
+          padding: '16px 24px',
+          borderTop: `1px solid ${border}`,
+          backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+          transition: 'all 0.3s ease',
+        }}
+        className={mobileOpen ? 'mobile-nav-open' : 'mobile-nav-closed'}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <NavLink
+            to="/"
+            end
+            onClick={() => setMobileOpen(false)}
+            style={({ isActive }) => ({
+              padding: '12px 14px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: isActive ? 600 : 500,
+              color: isActive ? activeColor : text,
+              backgroundColor: isActive ? activeBg : 'transparent',
+              textDecoration: 'none',
+              transition: 'all 0.2s ease',
+            })}
+          >
+            Home
+          </NavLink>
+          <NavLink
+            to="/plugins"
+            onClick={() => setMobileOpen(false)}
+            style={({ isActive }) => ({
+              padding: '12px 14px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: isActive ? 600 : 500,
+              color: isActive ? activeColor : text,
+              backgroundColor: isActive ? activeBg : 'transparent',
+              textDecoration: 'none',
+              transition: 'all 0.2s ease',
+            })}
+          >
+            Plugins
+          </NavLink>
+          <NavLink
+            to="/about"
+            onClick={() => setMobileOpen(false)}
+            style={({ isActive }) => ({
+              padding: '12px 14px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: isActive ? 600 : 500,
+              color: isActive ? activeColor : text,
+              backgroundColor: isActive ? activeBg : 'transparent',
+              textDecoration: 'none',
+              transition: 'all 0.2s ease',
+            })}
+          >
+            About
+          </NavLink>
+        </div>
+
+        {/* Mobile GitHub Button - Hidden for now */}
+      </div>
+
+      {/* CSS */}
+      <style>{`
+        @media (max-width: 640px) {
+          .desktop-nav { display: none !important; }
+          .mobile-menu-btn { display: flex !important; }
+          .mobile-nav-open { display: block !important; }
+          .mobile-nav-closed { display: none !important; }
+        }
+        @media (min-width: 641px) {
+          .mobile-nav-open, .mobile-nav-closed { display: none !important; }
+        }
+
+        /* Desktop nav hover */
+        .desktop-nav a:not([aria-current="page"]):hover {
+          color: var(--color-text-primary) !important;
+          background: var(--color-surface) !important;
+        }
+      `}</style>
     </header>
   );
 }

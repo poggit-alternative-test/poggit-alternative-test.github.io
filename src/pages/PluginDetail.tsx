@@ -198,7 +198,7 @@ interface VersionOption {
 
 export function PluginDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const { colors } = useTheme();
+  const { colors, resolvedMode } = useTheme();
   const { plugins, loading, error } = useRegistry();
   const [imgError, setImgError] = useState<Record<string, boolean>>({});
   const [showVersionMenu, setShowVersionMenu] = useState(false);
@@ -266,8 +266,8 @@ export function PluginDetail() {
         <AlertCircle size={40} style={{ color: '#EF4444', marginBottom: '16px' }} />
         <h1 style={{ fontSize: '22px', fontWeight: 700, color: colors.textPrimary, marginBottom: '8px' }}>Failed to load</h1>
         <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '24px' }}>{error}</p>
-        <Link to="/search" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: colors.brand, fontSize: '14px', fontWeight: 500 }}>
-          <ArrowLeft size={14} /> Back to search
+        <Link to="/plugins" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: colors.brand, fontSize: '14px', fontWeight: 500 }}>
+          <ArrowLeft size={14} /> Back to plugins
         </Link>
       </div>
     );
@@ -279,8 +279,8 @@ export function PluginDetail() {
         <AlertCircle size={40} style={{ color: colors.textMuted, marginBottom: '16px' }} />
         <h1 style={{ fontSize: '22px', fontWeight: 700, color: colors.textPrimary, marginBottom: '8px' }}>Plugin not found</h1>
         <p style={{ fontSize: '14px', color: colors.textSecondary, marginBottom: '24px' }}>No plugin with ID <code>{slug}</code> was found in the registry.</p>
-        <Link to="/search" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: colors.brand, textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-          <ArrowLeft size={14} /> Back to search
+        <Link to="/plugins" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: colors.brand, textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+          <ArrowLeft size={14} /> Back to plugins
         </Link>
       </div>
     );
@@ -308,13 +308,47 @@ export function PluginDetail() {
   const iconUrl = imgError[plugin.id] ? null : resolveIconUrl(plugin);
 
   return (
-    <div className="page-container" style={{ paddingTop: '32px' }}>
-      <Link to="/search" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: colors.textMuted, textDecoration: 'none', marginBottom: '24px' }}>
-        <ArrowLeft size={14} /> Back to search
-      </Link>
+    <div style={{ position: 'relative', minHeight: '100vh' }}>
+      {/* Background */}
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: -1,
+          background: resolvedMode === 'dark' ? '#0A0E17' : '#F8FAFC',
+          overflow: 'hidden',
+          transition: 'background 0.4s ease',
+        }}
+      >
+        {/* Gradient orbs */}
+        <div
+          style={{
+            position: 'absolute',
+            width: '150%',
+            height: '150%',
+            top: '-25%',
+            left: '-25%',
+            background: resolvedMode === 'dark'
+              ? `
+              radial-gradient(ellipse 60% 40% at 20% 30%, rgba(8, 77, 230, 0.12) 0%, transparent 50%),
+              radial-gradient(ellipse 50% 35% at 80% 60%, rgba(34, 211, 238, 0.08) 0%, transparent 50%)`
+              : `
+              radial-gradient(ellipse 60% 40% at 20% 30%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+              radial-gradient(ellipse 50% 35% at 80% 60%, rgba(6, 182, 212, 0.06) 0%, transparent 50%)`,
+          }}
+        />
+      </div>
 
-      <div className="detail-layout">
+      {/* Main Content */}
+      <div className="page-container" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="detail-layout">
         <div>
+          <Link to="/plugins" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: resolvedMode === 'dark' ? '#64748B' : '#94A3B8', textDecoration: 'none', marginBottom: '24px', transition: 'color 0.2s' }}
+            onMouseEnter={(e) => e.currentTarget.style.color = resolvedMode === 'dark' ? '#F8FAFC' : '#0F172A'}
+            onMouseLeave={(e) => e.currentTarget.style.color = resolvedMode === 'dark' ? '#64748B' : '#94A3B8'}>
+            <ArrowLeft size={14} /> Back to plugins
+          </Link>
+
           <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', marginBottom: '32px', flexWrap: 'wrap' }}>
             <div style={{ width: '64px', height: '64px', borderRadius: '14px', border: `1px solid ${colors.border}`, backgroundColor: colors.surface, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
               {iconUrl ? (
@@ -373,7 +407,7 @@ export function PluginDetail() {
                 components={{
                   p: ({ children }) => <p style={{ fontSize: '14px', color: colors.textSecondary, lineHeight: 1.7, marginBottom: '12px' }}>{children}</p>,
                   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" style={markdownLinkStyle}>{children}</a>,
-                  code: ({ children }) => <code style={{ fontSize: '13px', backgroundColor: colors.card, padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>{children}</code>,
+                  code: ({ children }) => <code style={{ fontSize: '13px', backgroundColor: colors.surface, color: colors.textPrimary, padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace', border: `1px solid ${colors.border}` }}>{children}</code>,
                   ul: ({ children }) => <ul style={{ fontSize: '14px', color: colors.textSecondary, paddingLeft: '20px', marginBottom: '12px' }}>{children}</ul>,
                   ol: ({ children }) => <ol style={{ fontSize: '14px', color: colors.textSecondary, paddingLeft: '20px', marginBottom: '12px' }}>{children}</ol>,
                   li: ({ children }) => <li style={{ marginBottom: '4px', lineHeight: 1.6 }}>{children}</li>,
@@ -426,13 +460,13 @@ export function PluginDetail() {
                       code: ({ className, children }) => {
                         const isInline = !className;
                         return isInline ? (
-                          <code style={{ fontSize: '13px', backgroundColor: colors.bg, padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>{children}</code>
+                          <code style={{ fontSize: '13px', backgroundColor: colors.surface, color: colors.textPrimary, padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace', border: `1px solid ${colors.border}` }}>{children}</code>
                         ) : (
-                          <code className={className} style={{ fontFamily: 'monospace' }}>{children}</code>
+                          <code className={className} style={{ fontFamily: 'monospace', color: colors.textPrimary }}>{children}</code>
                         );
                       },
                       pre: ({ children }) => (
-                        <pre style={{ backgroundColor: colors.bg, border: `1px solid ${colors.border}`, padding: '16px', borderRadius: '8px', overflow: 'auto', fontSize: '13px', marginBottom: '12px' }}>
+                        <pre style={{ backgroundColor: colors.bg, color: colors.textPrimary, border: `1px solid ${colors.border}`, padding: '16px', borderRadius: '8px', overflow: 'auto', fontSize: '13px', marginBottom: '12px' }}>
                           {children}
                         </pre>
                       ),
@@ -560,6 +594,7 @@ export function PluginDetail() {
             </div>
           </div>
         </aside>
+        </div>
       </div>
     </div>
   );

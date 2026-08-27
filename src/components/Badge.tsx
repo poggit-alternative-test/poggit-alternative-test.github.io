@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { CheckCircle2, AlertTriangle, GitFork } from 'lucide-react';
 import type { BuildTier } from '../types/plugin';
 
@@ -65,6 +66,18 @@ export function Badge({ tier }: { tier: BuildTier }) {
  * Elegant green badge to stand out from other badges.
  */
 export function FeaturedBadge() {
+  const [isDark, setIsDark] = useState(() => !document.documentElement.classList.contains('light'));
+
+  useEffect(() => {
+    const checkDark = () => {
+      setIsDark(document.documentElement.classList.contains('dark'));
+    };
+    checkDark();
+    const observer = new MutationObserver(checkDark);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <span
       style={{
@@ -78,9 +91,9 @@ export function FeaturedBadge() {
         paddingBottom: '3px',
         fontSize: '11px',
         fontWeight: 600,
-        backgroundColor: 'transparent',
-        color: '#16A34A',
-        border: '1.5px solid #16A34A',
+        backgroundColor: isDark ? 'rgba(34, 197, 94, 0.15)' : 'rgba(34, 197, 94, 0.1)',
+        color: '#22C55E',
+        border: `1px solid ${isDark ? 'rgba(34, 197, 94, 0.3)' : 'rgba(34, 197, 94, 0.25)'}`,
         letterSpacing: '0.3px',
       }}
     >

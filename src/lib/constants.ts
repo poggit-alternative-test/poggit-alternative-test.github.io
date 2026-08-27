@@ -8,6 +8,11 @@
 export const BRAND_NAME = 'Axolotl-PM';
 
 /**
+ * Number of plugins to display per page in the plugin list.
+ */
+export const PLUGINS_PER_PAGE = 24;
+
+/**
  * URL to Axolotl's own default plugin icon.
  * Used as the final fallback in the three-tier icon resolution chain
  * (submitted icon_path → assets/icon.png → this constant).

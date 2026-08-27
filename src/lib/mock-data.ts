@@ -63,7 +63,7 @@ export const MOCK_PLUGINS: PluginEntry[] = [
     approved_at: '2026-07-22T11:30:00Z',
     last_synced_at: '2026-08-12T00:00:00Z',
     unavailable: false,
-    featured: false,
+    featured: true,
     featured_marked_at: null,
     keywords: ['stats', 'top', 'leaderboard'],
     fork: false,

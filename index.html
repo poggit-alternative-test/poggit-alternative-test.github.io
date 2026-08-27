@@ -8,6 +8,18 @@
     <meta name="theme-color" content="#084DE6" />
     <title>Axolotl Plugin Registry</title>
 
+    <!-- Prevent theme flash: set class BEFORE React hydrates -->
+    <script>
+      (function() {
+        try {
+          var t = localStorage.getItem('axolotl-theme');
+          if (t === 'light') document.documentElement.classList.add('light');
+          else if (t === 'dark') document.documentElement.classList.add('dark');
+          // system/default: let React handle it (brief flash is acceptable)
+        } catch (e) {}
+      })();
+    </script>
+
     <!-- GitHub Markdown CSS from CDN -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.5.1/github-markdown.min.css" />
 

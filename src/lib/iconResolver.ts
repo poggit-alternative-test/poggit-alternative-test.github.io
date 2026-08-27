@@ -23,10 +23,22 @@ import type { PluginEntry } from '../types/plugin';
  * Resolve the best available icon URL for a plugin entry.
  * Returns the URL of the highest-priority available tier.
  *
+ * Resolution order:
+ *   1. Pre-computed icon_url from backend (already resolved) → use directly
+ *   2. Developer-submitted icon_path  → raw.githubusercontent.com URL
+ *   3. icon.png (common convention)   → raw.githubusercontent.com URL
+ *   4. assets/icon.png convention     → raw.githubusercontent.com URL
+ *   5. Axolotl default icon          → DEFAULT_PLUGIN_ICON constant
+ *
  * @param plugin - The plugin entry from the registry index
  * @returns The resolved icon URL, or the default icon URL as fallback
  */
 export function resolveIconUrl(plugin: PluginEntry): string {
+  // Tier 0: Use pre-computed icon_url from backend if available
+  if (plugin.icon_url != null && plugin.icon_url.trim() !== '') {
+    return plugin.icon_url;
+  }
+
   // Tier 1: explicitly submitted icon_path
   if (plugin.icon_path != null && plugin.icon_path.trim() !== '') {
     const url = buildRawUrl(plugin.id, plugin.icon_path);

@@ -3,6 +3,8 @@ import type { PluginEntry, PluginCategory } from '../types/plugin';
 import { PluginCard } from '../components/PluginCard';
 import { SearchBar } from '../components/SearchBar';
 import { CategoryFilter } from '../components/CategoryFilter';
+import { Pagination } from '../components/Pagination';
+import { PLUGINS_PER_PAGE } from '@/lib/constants';
 
 interface PluginListProps {
   plugins: PluginEntry[];
@@ -11,6 +13,7 @@ interface PluginListProps {
 export function PluginList({ plugins }: PluginListProps) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<PluginCategory | 'all'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -32,6 +35,32 @@ export function PluginList({ plugins }: PluginListProps) {
     });
   }, [plugins, category, search]);
 
+  // Pagination logic
+  const totalPages = Math.ceil(filtered.length / PLUGINS_PER_PAGE);
+  const showingStart = filtered.length === 0 ? 0 : (currentPage - 1) * PLUGINS_PER_PAGE + 1;
+  const showingEnd = Math.min(currentPage * PLUGINS_PER_PAGE, filtered.length);
+
+  const paginatedPlugins = useMemo(() => {
+    const start = (currentPage - 1) * PLUGINS_PER_PAGE;
+    return filtered.slice(start, start + PLUGINS_PER_PAGE);
+  }, [filtered, currentPage]);
+
+  // Reset to page 1 when filters change
+  const handleCategoryChange = (cat: PluginCategory | 'all') => {
+    setCategory(cat);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const availableCount = plugins.filter((p) => !p.unavailable).length;
 
   return (
@@ -48,11 +77,11 @@ export function PluginList({ plugins }: PluginListProps) {
 
       {/* Filters */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <SearchBar value={search} onChange={setSearch} />
-        <CategoryFilter selected={category} onChange={setCategory} />
+        <SearchBar value={search} onChange={handleSearchChange} />
+        <CategoryFilter selected={category} onChange={handleCategoryChange} />
         {(search || category !== 'all') && (
           <button
-            onClick={() => { setSearch(''); setCategory('all'); }}
+            onClick={() => { setSearch(''); setCategory('all'); setCurrentPage(1); }}
             className="rounded-lg border border-[var(--color-border-current)] px-3 py-2 text-sm text-[var(--color-muted-current)] transition-colors hover:border-slate-300 hover:text-[var(--color-text-h)] dark:hover:border-slate-600"
           >
             Clear filters
@@ -74,10 +103,23 @@ export function PluginList({ plugins }: PluginListProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((plugin) => (
+          {paginatedPlugins.map((plugin) => (
             <PluginCard key={plugin.id} plugin={plugin} />
           ))}
         </div>
+      )}
+
+      {/* Pagination */}
+      {filtered.length > PLUGINS_PER_PAGE && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          itemsPerPage={PLUGINS_PER_PAGE}
+          totalItems={filtered.length}
+          showingStart={showingStart}
+          showingEnd={showingEnd}
+        />
       )}
     </section>
   );

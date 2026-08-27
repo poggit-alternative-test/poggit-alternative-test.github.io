@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Download, AlertCircle, Star } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '../types/plugin';
 import { CATEGORY_LABELS } from '../types/plugin';
 import { Badge, FeaturedBadge, ForkBadge } from './Badge';
@@ -13,37 +14,56 @@ interface PluginCardProps {
 export function PluginCard({ plugin }: PluginCardProps) {
   const iconUrl = resolveIconUrl(plugin);
   const isUnavailable = plugin.unavailable === true;
+  const [isHovered, setIsHovered] = useState(false);
+  const [iconError, setIconError] = useState(false);
+
+  // Theme-aware colors
+  const borderColor = 'var(--color-border)';
+  const cardBg = 'var(--color-surface)';
+  const hoverBorderColor = 'rgba(6, 182, 212, 0.4)';
+  const hoverShadow = 'var(--color-brand) 0px 4px 20px -4px, rgba(0, 0, 0, 0.15) 0px 8px 24px -4px';
+  const textPrimary = 'var(--color-text-primary)';
+  const textSecondary = 'var(--color-text-secondary)';
+  const textMuted = 'var(--color-text-muted)';
+  const accentColor = '#06B6D4';
 
   return (
     <Link
       to={`/plugins/${encodeURIComponent(plugin.id)}`}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className="plugin-card"
       style={{
         display: 'flex',
         flexDirection: 'column',
         gap: '12px',
-        borderRadius: '12px',
-        border: `1px solid ${isUnavailable ? '#E4E4E7' : 'var(--color-border)'}`,
+        borderRadius: '16px',
+        border: `1px solid ${isUnavailable ? 'rgba(255,255,255,0.03)' : (isHovered ? hoverBorderColor : borderColor)}`,
         padding: '16px',
-        backgroundColor: 'var(--color-card)',
+        backgroundColor: cardBg,
+        backdropFilter: 'blur(12px)',
         textDecoration: 'none',
-        transition: 'all 0.15s ease',
+        transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         opacity: isUnavailable ? 0.6 : 1,
-      }}
-      onMouseEnter={e => {
-        if (!isUnavailable) {
-          const t = e.currentTarget as HTMLAnchorElement;
-          t.style.borderColor = 'var(--color-brand)';
-          t.style.transform = 'translateY(-2px)';
-          t.style.boxShadow = '0 4px 12px rgba(8, 77, 230, 0.08)';
-        }
-      }}
-      onMouseLeave={e => {
-        const t = e.currentTarget as HTMLAnchorElement;
-        t.style.borderColor = isUnavailable ? '#E4E4E7' : 'var(--color-border)';
-        t.style.transform = 'translateY(0)';
-        t.style.boxShadow = 'none';
+        transform: isHovered && !isUnavailable ? 'translateY(-4px) scale(1.01)' : 'translateY(0) scale(1)',
+        boxShadow: isHovered && !isUnavailable ? hoverShadow : 'none',
+        position: 'relative',
+        overflow: 'hidden',
       }}
     >
+      {/* Glow effect on hover */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '1px',
+          background: isHovered ? `linear-gradient(90deg, transparent, ${accentColor}, transparent)` : 'transparent',
+          transition: 'all 0.3s ease',
+        }}
+      />
+
       {/* Header row: icon + name + badges */}
       <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
         {/* Icon */}
@@ -51,22 +71,24 @@ export function PluginCard({ plugin }: PluginCardProps) {
           style={{
             width: '44px',
             height: '44px',
-            borderRadius: '10px',
-            border: '1px solid var(--color-border)',
-            backgroundColor: 'var(--color-surface)',
+            borderRadius: '12px',
+            border: `1px solid ${isHovered ? hoverBorderColor : borderColor}`,
+            backgroundColor: 'var(--color-surface-2)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             overflow: 'hidden',
             flexShrink: 0,
+            transition: 'all 0.25s ease',
           }}
         >
-          {iconUrl ? (
+          {iconUrl && !iconError ? (
             <img
               src={iconUrl}
               alt={`${plugin.name} icon`}
               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               loading="lazy"
+              onError={() => setIconError(true)}
             />
           ) : (
             <span style={{ fontSize: '20px' }} aria-hidden="true">
@@ -85,7 +107,7 @@ export function PluginCard({ plugin }: PluginCardProps) {
                   display: 'block',
                   fontSize: '15px',
                   fontWeight: 600,
-                  color: 'var(--color-text-primary)',
+                  color: textPrimary,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -93,7 +115,11 @@ export function PluginCard({ plugin }: PluginCardProps) {
               >
                 {plugin.name}
               </span>
-              <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+              <p style={{
+                fontSize: '12px',
+                color: textMuted,
+                marginTop: '2px'
+              }}>
                 by {formatAuthors(plugin.author)}
               </p>
             </div>
@@ -109,7 +135,7 @@ export function PluginCard({ plugin }: PluginCardProps) {
         <p
           style={{
             fontSize: '13px',
-            color: 'var(--color-text-secondary)',
+            color: textSecondary,
             lineHeight: 1.5,
             display: '-webkit-box',
             WebkitLineClamp: 2,
@@ -134,14 +160,22 @@ export function PluginCard({ plugin }: PluginCardProps) {
             paddingBottom: '2px',
             fontSize: '11px',
             fontWeight: 500,
-            backgroundColor: 'var(--color-card)',
-            color: 'var(--color-text-muted)',
-            border: '1px solid var(--color-border)',
+            backgroundColor: 'var(--color-surface-2)',
+            color: textMuted,
+            border: `1px solid ${borderColor}`,
           }}
         >
           {CATEGORY_LABELS[plugin.category]}
         </span>
-        <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-text-muted)' }}>
+        <span style={{
+          marginLeft: 'auto',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          fontSize: '12px',
+          color: textMuted,
+          fontFamily: 'monospace',
+        }}>
           {plugin.tag || `v${plugin.version}`}
         </span>
       </div>
@@ -151,21 +185,21 @@ export function PluginCard({ plugin }: PluginCardProps) {
         display: 'flex',
         alignItems: 'center',
         gap: '16px',
-        paddingTop: '4px',
-        borderTop: `1px solid var(--color-border)`,
+        paddingTop: '8px',
+        borderTop: `1px solid ${borderColor}`,
       }}>
         <span style={{
           display: 'flex',
           alignItems: 'center',
           gap: '5px',
           fontSize: '13px',
-          color: 'var(--color-text-muted)',
+          color: textMuted,
         }}>
           <Download size={13} />
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>
             {plugin.download_count != null ? plugin.download_count.toLocaleString() : '0'}
             {plugin.download_total != null && plugin.download_total !== plugin.download_count && (
-              <span style={{ color: 'var(--color-text-muted)' }}>
+              <span style={{ color: textMuted }}>
                 {' '}/{' '}
                 <span style={{ opacity: 0.7 }}>{plugin.download_total.toLocaleString()}</span>
               </span>
@@ -177,7 +211,7 @@ export function PluginCard({ plugin }: PluginCardProps) {
           alignItems: 'center',
           gap: '5px',
           fontSize: '13px',
-          color: 'var(--color-text-muted)',
+          color: textMuted,
         }}>
           <Star size={13} style={{ fill: 'currentColor' }} />
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>
