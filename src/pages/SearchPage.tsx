@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, SlidersHorizontal, X, Loader2, ArrowUpDown, ArrowUp, ArrowDown, ChevronDown, Download, Package } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { PluginCard } from '@/components/PluginCard';
@@ -33,6 +34,35 @@ export function SearchPage() {
   const [pageLoaded, setPageLoaded] = useState(false);
   const [particles] = useState(() => generateParticles(20, false));
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+
+  // Page load animation
+  useEffect(() => {
+    const timer = setTimeout(() => setPageLoaded(true), 50);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Position dropdown relative to sort button (escapes hero overflow: hidden)
+  useEffect(() => {
+    if (!sortDropdownOpen) return;
+    const updatePos = () => {
+      if (sortButtonRef.current) {
+        const rect = sortButtonRef.current.getBoundingClientRect();
+        setDropdownPos({
+          top: rect.bottom + 8,
+          left: rect.left,
+        });
+      }
+    };
+    updatePos();
+    window.addEventListener('scroll', updatePos, true);
+    window.addEventListener('resize', updatePos);
+    return () => {
+      window.removeEventListener('scroll', updatePos, true);
+      window.removeEventListener('resize', updatePos);
+    };
+  }, [sortDropdownOpen]);
 
   // Theme detection
   useEffect(() => {
@@ -398,6 +428,7 @@ export function SearchPage() {
 
               <div style={{ position: 'relative' }}>
                 <button
+                  ref={sortButtonRef}
                   onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
                   style={{
                     display: 'flex',
@@ -426,24 +457,24 @@ export function SearchPage() {
                   />
                 </button>
 
-                {sortDropdownOpen && (
+                {sortDropdownOpen && createPortal(
                   <>
                     <div
-                      style={{ position: 'fixed', inset: 0, zIndex: 40 }}
+                      style={{ position: 'fixed', inset: 0, zIndex: 9998 }}
                       onClick={() => setSortDropdownOpen(false)}
                     />
                     <div
                       style={{
-                        position: 'absolute',
-                        top: 'calc(100% + 8px)',
-                        left: 0,
+                        position: 'fixed',
+                        top: dropdownPos.top,
+                        left: dropdownPos.left,
                         minWidth: '180px',
                         backgroundColor: cardBg,
                         border: `1px solid ${borderColor}`,
                         borderRadius: '12px',
                         boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.4)' : '0 8px 32px rgba(0,0,0,0.1)',
                         backdropFilter: 'blur(12px)',
-                        zIndex: 50,
+                        zIndex: 9999,
                         overflow: 'hidden',
                       }}
                     >
@@ -476,7 +507,8 @@ export function SearchPage() {
                         </button>
                       ))}
                     </div>
-                  </>
+                  </>,
+                  document.body
                 )}
               </div>
 
