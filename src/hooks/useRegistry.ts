@@ -37,6 +37,13 @@ function sortPlugins(data: PluginEntry[]): PluginEntry[] {
 }
 
 async function loadRegistry(): Promise<PluginEntry[]> {
+  // `npm run dev:mock`: fictional sample plugins. __USE_MOCK__ is a build-time `false` in
+  // production, so this branch and the sample data never reach the shipped bundle.
+  if (__USE_MOCK__) {
+    const { MOCK_PLUGINS } = await import('@/dev/mock-registry');
+    return sortPlugins(MOCK_PLUGINS);
+  }
+
   const response = await fetch(REGISTRY_INDEX_URL);
   if (!response.ok) {
     throw new Error(`Failed to fetch registry (HTTP ${response.status})`);

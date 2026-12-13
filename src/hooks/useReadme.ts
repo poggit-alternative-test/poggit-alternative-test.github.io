@@ -30,6 +30,15 @@ export function useReadme(pluginId: string | undefined): UseReadmeResult {
 
     (async () => {
       try {
+        // `npm run dev:mock`: sample plugins have no GitHub repo, so serve a sample README.
+        if (__USE_MOCK__) {
+          const { MOCK_ID_PREFIX, MOCK_README } = await import('@/dev/mock-registry');
+          if (pluginId.startsWith(MOCK_ID_PREFIX)) {
+            if (!controller.signal.aborted) setState({ readme: MOCK_README, loading: false, error: false });
+            return;
+          }
+        }
+
         for (const name of README_NAMES) {
           const response = await fetch(`https://raw.githubusercontent.com/${pluginId}/HEAD/${name}`, {
             signal: controller.signal,

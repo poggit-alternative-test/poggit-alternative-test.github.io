@@ -11,10 +11,17 @@ This site only reads that file.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173, real registry data
+npm run dev:mock   # same, but with ~30 fictional sample plugins (see below)
 npm run typecheck  # tsc --noEmit
 npm run build      # production build into dist/
 ```
+
+`npm run dev:mock` is for reviewing the UI while the real registry holds only a few plugins. It shows
+pagination, featured plugins, forks, unverified and unavailable plugins, and a sample README, without
+touching GitHub. A banner at the top of every page says the data is fake. The sample data lives in
+`src/dev/` and is switched on by a build-time constant (`__USE_MOCK__`, set in `vite.config.ts` only while
+serving in `mock` mode), so it is never part of a production build.
 
 After changing `tailwind.config.js`, stop and restart `npm run dev`. A running dev server keeps the old
 Tailwind config in memory and fails with "The `bg-background` class does not exist".
