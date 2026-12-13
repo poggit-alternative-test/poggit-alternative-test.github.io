@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { PluginEntry } from '@/types/plugin';
 import { resolveIconUrl } from '@/lib/iconResolver';
 import { cn } from '@/lib/cn';
-import { SITE_LOGO } from '@/lib/constants';
 
 interface PluginIconProps {
   plugin: Pick<PluginEntry, 'id' | 'name' | 'icon_url' | 'icon_path'>;
@@ -10,37 +9,47 @@ interface PluginIconProps {
   className?: string;
 }
 
-/** Picks one of the five art colours from the plugin's name. */
-function axolotlColour(name: string): number {
+/** Picks one of the five art colours from the plugin's name (same plugin, same colour, every time). */
+function iconColour(name: string): number {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
-  return (Math.abs(h) % 5) + 1; // --art-1..5, the same palette as the Home hero, so it follows light/dark
+  return (Math.abs(h) % 5) + 1; // --art-1..5, the Home hero palette, so it follows light/dark
 }
 
+// A "?" drawn with blocks, on a 5 x 7 grid.
+const QUESTION_MARK = ['01110', '10001', '00001', '00010', '00100', '00000', '00100'];
+const CELL = 4.2;
+const GAP = 0.7;
+const ORIGIN_X = (40 - (5 * CELL + 4 * GAP)) / 2;
+const ORIGIN_Y = (40 - (7 * CELL + 6 * GAP)) / 2;
+
 /**
- * The site's own axolotl logo, used as a stencil and filled with the plugin's colour (so it follows
- * light/dark and needs no extra image file).
+ * Default icon for a plugin that has none: a block-pixel "?" in the plugin's own colour (like Poggit's
+ * default icon, but built from Minecraft-style blocks). Only default icons look like this, so it cannot be
+ * mistaken for an icon the author uploaded.
  */
 function DefaultIcon({ name, className }: { name: string; className: string }) {
-  const base = 'relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted';
-  const mask = `url(${SITE_LOGO}) center / contain no-repeat`;
+  const base = 'flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted';
+  const colour = iconColour(name);
   return (
     <span aria-hidden="true" className={cn(base, className)}>
-      <span
-        className="block h-full w-full p-[18%]"
-        style={{
-          backgroundColor: `rgb(var(--art-${axolotlColour(name)}))`,
-          backgroundClip: 'content-box',
-          WebkitMask: mask,
-          mask,
-        }}
-      />
-      {/* "?" badge: there is no icon for this plugin (like Poggit's default icon) */}
-      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full">
-        <circle cx="30" cy="30" r="8" className="fill-card stroke-border" strokeWidth="1.2" />
-        <text x="30" y="34.2" textAnchor="middle" fontSize="11.5" fontWeight="700" className="fill-foreground" fontFamily="Inter Variable, system-ui, sans-serif">
-          ?
-        </text>
+      <svg viewBox="0 0 40 40" className="h-full w-full">
+        <rect width="40" height="40" fill={`rgb(var(--art-${colour}) / 0.12)`} />
+        {QUESTION_MARK.flatMap((row, y) =>
+          [...row].map((on, x) =>
+            on === '1' ? (
+              <rect
+                key={`${x}-${y}`}
+                x={ORIGIN_X + x * (CELL + GAP)}
+                y={ORIGIN_Y + y * (CELL + GAP)}
+                width={CELL}
+                height={CELL}
+                rx="0.9"
+                fill={`rgb(var(--art-${colour}))`}
+              />
+            ) : null,
+          ),
+        )}
       </svg>
     </span>
   );
@@ -48,8 +57,7 @@ function DefaultIcon({ name, className }: { name: string; className: string }) {
 
 /**
  * Plugin icon with a graceful fallback. Many plugins have no icon file, so the
- * resolved URL often 404s; instead of a broken image we show the axolotl logo with a "?" badge, tinted with a colour that
- * comes from the plugin's name (same plugin, same colour, every time).
+ * resolved URL often 404s; instead of a broken image we show a block-pixel "?" in the plugin's colour (see DefaultIcon).
  * Decorative: the plugin name is always next to it.
  */
 export function PluginIcon({ plugin, className = 'h-10 w-10' }: PluginIconProps) {
