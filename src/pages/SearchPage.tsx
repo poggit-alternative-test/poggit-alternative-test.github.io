@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { LayoutGrid, List, Search } from 'lucide-react';
 import { Button, Card, Input, Select } from '@/components/ui';
 import { PluginRowList, PluginRowSkeletonList } from '@/components/PluginRow';
+import { PluginCardGrid } from '@/components/PluginCard';
+import { useViewMode } from '@/hooks/useViewMode';
 import { Pagination } from '@/components/Pagination';
 import { useRegistry } from '@/hooks/useRegistry';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -40,6 +42,7 @@ function matches(plugin: PluginEntry, query: string): boolean {
 export function SearchPage() {
   const { plugins, loading, error } = useRegistry();
   const [params, setParams] = useSearchParams();
+  const [view, setView] = useViewMode();
 
   usePageTitle('Plugins');
 
@@ -149,11 +152,34 @@ export function SearchPage() {
           <p className="text-sm text-muted-foreground tabular-nums" role="status" aria-live="polite">
             {results.length.toLocaleString()} {results.length === 1 ? 'plugin' : 'plugins'} found
           </p>
-          {hasFilters && (
-            <Button variant="ghost" size="sm" onClick={() => setParams({})}>
-              Clear filters
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {hasFilters && (
+              <Button variant="ghost" size="sm" onClick={() => setParams({})}>
+                Clear filters
+              </Button>
+            )}
+            <div role="group" aria-label="Layout" className="inline-flex rounded-md border border-border bg-card p-0.5">
+              {(
+                [
+                  ['list', 'List', List],
+                  ['grid', 'Grid', LayoutGrid],
+                ] as const
+              ).map(([mode, label, Icon]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={view === mode}
+                  onClick={() => setView(mode)}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded px-2 text-xs font-medium transition-colors ${
+                    view === mode ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Icon size={14} aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
@@ -205,7 +231,7 @@ export function SearchPage() {
 
       {!loading && !error && results.length > 0 && (
         <>
-          <PluginRowList plugins={pageItems} />
+          {view === 'grid' ? <PluginCardGrid plugins={pageItems} /> : <PluginRowList plugins={pageItems} />}
           <Pagination
             currentPage={page}
             totalPages={totalPages}
