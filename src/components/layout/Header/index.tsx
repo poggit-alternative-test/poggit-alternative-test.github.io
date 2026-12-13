@@ -1,303 +1,124 @@
-import { useState, useEffect } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Sun, Moon, Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Github, Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { CONTRIBUTING_URL, REGISTRY_URL, SITE_LOGO } from '@/lib/constants';
+import { cn } from '@/lib/cn';
+
+const NAV_ITEMS = [
+  { to: '/plugins', label: 'Plugins' },
+  { to: '/about', label: 'About' },
+];
+
+const iconButton =
+  'inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground ' +
+  'transition-colors hover:bg-muted hover:text-foreground';
+
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+    isActive ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+  );
 
 export function Header() {
   const { resolvedMode, toggleMode } = useTheme();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const isDark = resolvedMode === 'dark';
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const nextTheme = resolvedMode === 'dark' ? 'light' : 'dark';
 
-  // Close mobile menu on resize
+  // Close the mobile menu after navigating, and on Escape.
+  useEffect(() => setMenuOpen(false), [location.pathname]);
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth > 640) {
-        setMobileOpen(false);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Track scroll for effect
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Colors - theme-aware
-  const bg = isDark ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.9)';
-  const border = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)';
-  const borderHover = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)';
-  const text = isDark ? '#F1F5F9' : '#0F172A';
-  const muted = isDark ? '#64748B' : '#94A3B8';
-  const activeColor = isDark ? '#38BDF8' : '#0EA5E9';
-  const activeBg = isDark ? 'rgba(56, 189, 248, 0.1)' : 'rgba(14, 165, 233, 0.08)';
-  const accentColor = isDark ? '#38BDF8' : '#0EA5E9';
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   return (
-    <header
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 100,
-        background: bg,
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        borderBottom: `1px solid ${scrolled ? border : 'transparent'}`,
-        transition: 'all 0.3s ease',
-      }}
-    >
-      {/* Subtle top line accent */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '2px',
-          background: `linear-gradient(90deg, ${accentColor}, transparent 50%)`,
-          opacity: scrolled ? 0.8 : 0,
-          transition: 'opacity 0.3s ease',
-        }}
-      />
-
-      <nav
-        style={{
-          maxWidth: '1200px',
-          margin: '0 auto',
-          padding: '0 24px',
-          height: '56px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        {/* Logo */}
+    <header className="sticky top-0 z-40 border-b border-border bg-background">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
         <Link
           to="/"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            textDecoration: 'none',
-            transition: 'transform 0.2s ease',
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
-          onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          className="mr-2 flex items-center gap-2.5 rounded-md py-1 text-foreground"
+          aria-label="Axolotl Plugins, home"
         >
-          <img
-            src="/axolotl-logo.svg"
-            alt="Axolotl"
-            style={{
-              height: '30px',
-              width: '30px',
-              borderRadius: '6px',
-            }}
-          />
+          <img src={SITE_LOGO} alt="" width={28} height={28} className="h-7 w-7" />
+          <span className="text-base font-semibold tracking-tight">Axolotl Plugins</span>
         </Link>
 
-        {/* Desktop Nav */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '2px',
-          }}
-          className="desktop-nav"
-        >
-          <NavLink
-            to="/"
-            end
-            style={({ isActive }) => ({
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? activeColor : muted,
-              backgroundColor: isActive ? activeBg : 'transparent',
-              textDecoration: 'none',
-              transition: 'all 0.2s ease',
-            })}
-          >
-            Home
-          </NavLink>
-          <NavLink
-            to="/plugins"
-            style={({ isActive }) => ({
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? activeColor : muted,
-              backgroundColor: isActive ? activeBg : 'transparent',
-              textDecoration: 'none',
-              transition: 'all 0.2s ease',
-            })}
-          >
-            Plugins
-          </NavLink>
-          <NavLink
-            to="/about"
-            style={({ isActive }) => ({
-              padding: '8px 16px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? activeColor : muted,
-              backgroundColor: isActive ? activeBg : 'transparent',
-              textDecoration: 'none',
-              transition: 'all 0.2s ease',
-            })}
-          >
-            About
-          </NavLink>
-        </div>
+        <nav aria-label="Main" className="ml-2 hidden items-center gap-1 sm:flex">
+          {NAV_ITEMS.map((item) => (
+            <NavLink key={item.to} to={item.to} className={navLink}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
 
-        {/* Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {/* Theme Toggle */}
+        <div className="ml-auto flex items-center gap-1">
+          <a
+            href={CONTRIBUTING_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:inline-block"
+          >
+            Submit a plugin
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          <a
+            href={REGISTRY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={iconButton}
+            aria-label="Registry on GitHub (opens in a new tab)"
+          >
+            <Github size={18} aria-hidden="true" />
+          </a>
           <button
+            type="button"
             onClick={toggleMode}
-            style={{
-              width: '36px',
-              height: '36px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'transparent',
-              border: `1px solid ${border}`,
-              borderRadius: '8px',
-              cursor: 'pointer',
-              color: muted,
-              transition: 'all 0.2s ease',
-            }}
-            aria-label="Toggle theme"
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = borderHover;
-              e.currentTarget.style.color = text;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = border;
-              e.currentTarget.style.color = muted;
-            }}
+            className={iconButton}
+            aria-label={`Switch to ${nextTheme} theme`}
           >
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            {resolvedMode === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
-
-          {/* Mobile Menu Button */}
           <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="mobile-menu-btn"
-            style={{
-              width: '36px',
-              height: '36px',
-              display: 'none',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'transparent',
-              border: `1px solid ${border}`,
-              borderRadius: '8px',
-              cursor: 'pointer',
-              color: muted,
-              transition: 'all 0.2s ease',
-            }}
-            aria-label="Toggle menu"
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            className={cn(iconButton, 'sm:hidden')}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
           >
-            {mobileOpen ? <X size={16} /> : <Menu size={16} />}
+            {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
           </button>
         </div>
-      </nav>
-
-      {/* Mobile Nav */}
-      <div
-        style={{
-          padding: '16px 24px',
-          borderTop: `1px solid ${border}`,
-          backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
-          transition: 'all 0.3s ease',
-        }}
-        className={mobileOpen ? 'mobile-nav-open' : 'mobile-nav-closed'}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <NavLink
-            to="/"
-            end
-            onClick={() => setMobileOpen(false)}
-            style={({ isActive }) => ({
-              padding: '12px 14px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? activeColor : text,
-              backgroundColor: isActive ? activeBg : 'transparent',
-              textDecoration: 'none',
-              transition: 'all 0.2s ease',
-            })}
-          >
-            Home
-          </NavLink>
-          <NavLink
-            to="/plugins"
-            onClick={() => setMobileOpen(false)}
-            style={({ isActive }) => ({
-              padding: '12px 14px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? activeColor : text,
-              backgroundColor: isActive ? activeBg : 'transparent',
-              textDecoration: 'none',
-              transition: 'all 0.2s ease',
-            })}
-          >
-            Plugins
-          </NavLink>
-          <NavLink
-            to="/about"
-            onClick={() => setMobileOpen(false)}
-            style={({ isActive }) => ({
-              padding: '12px 14px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? activeColor : text,
-              backgroundColor: isActive ? activeBg : 'transparent',
-              textDecoration: 'none',
-              transition: 'all 0.2s ease',
-            })}
-          >
-            About
-          </NavLink>
-        </div>
-
-        {/* Mobile GitHub Button - Hidden for now */}
       </div>
 
-      {/* CSS */}
-      <style>{`
-        @media (max-width: 640px) {
-          .desktop-nav { display: none !important; }
-          .mobile-menu-btn { display: flex !important; }
-          .mobile-nav-open { display: block !important; }
-          .mobile-nav-closed { display: none !important; }
-        }
-        @media (min-width: 641px) {
-          .mobile-nav-open, .mobile-nav-closed { display: none !important; }
-        }
-
-        /* Desktop nav hover */
-        .desktop-nav a:not([aria-current="page"]):hover {
-          color: var(--color-text-primary) !important;
-          background: var(--color-surface) !important;
-        }
-      `}</style>
+      {menuOpen && (
+        <nav id="mobile-nav" aria-label="Main" className="border-t border-border px-4 py-3 sm:hidden">
+          <ul className="flex flex-col gap-1">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} className={(state) => cn(navLink(state), 'block py-2.5')}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+            <li>
+              <a
+                href={CONTRIBUTING_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                Submit a plugin
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

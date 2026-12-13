@@ -1,36 +1,34 @@
-import { useState, useEffect } from 'react';
-import { Github, Heart } from 'lucide-react';
-import { REGISTRY_URL } from '@/lib/constants';
+import { ACTIONS_REPO_URL, CONTRIBUTING_URL, REGISTRY_URL } from '@/lib/constants';
+
+const LINKS = [
+  { href: REGISTRY_URL, label: 'Registry' },
+  { href: CONTRIBUTING_URL, label: 'Submission guide' },
+  { href: ACTIONS_REPO_URL, label: 'Build actions' },
+];
 
 export function Footer() {
-  const [isDark, setIsDark] = useState(() => !document.documentElement.classList.contains('light'));
-
-  useEffect(() => {
-    const checkDark = () => setIsDark(!document.documentElement.classList.contains('light'));
-    checkDark();
-    const obs = new MutationObserver(checkDark);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => obs.disconnect();
-  }, []);
-
-  const bgColor = isDark ? '#09090B' : '#F8FAFC';
-  const textMuted = isDark ? '#64748B' : '#94A3B8';
-  const borderColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
-  const cyanColor = '#06B6D4';
-
   return (
-    <footer style={{ backgroundColor: bgColor, transition: 'background-color 0.3s ease' }}>
-      <div style={{ borderTop: `1px solid ${borderColor}`, padding: '24px', textAlign: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '12px', color: textMuted }}>
-          © 2026 Axolotl-PM
-          <span style={{ margin: '0 8px' }}>•</span>
-          <a href={REGISTRY_URL} target="_blank" rel="noopener noreferrer" style={{ color: textMuted, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', transition: 'color 0.2s ease' }}>
-            <Github size={12} />
-            GitHub
-          </a>
-          <span style={{ margin: '0 8px' }}>•</span>
-          Built with <Heart size={11} style={{ color: cyanColor, fill: cyanColor, margin: '0 2px' }} /> for PocketMine-MP
-        </div>
+    <footer className="border-t border-border">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 text-sm text-muted-foreground sm:px-6 md:flex-row md:items-center md:justify-between">
+        <p className="max-w-prose">
+          Downloads go straight to each plugin&rsquo;s GitHub release. Nothing is hosted here.
+        </p>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          {LINKS.map((link) => (
+            <li key={link.href}>
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-sm transition-colors hover:text-foreground"
+              >
+                {link.label}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="tabular-nums">&copy; {new Date().getFullYear()} Axolotl-PM</p>
       </div>
     </footer>
   );

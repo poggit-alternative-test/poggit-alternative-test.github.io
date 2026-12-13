@@ -205,34 +205,6 @@ body {
 }
 
 /* ============================================
-   MOBILE NAVIGATION
-   ============================================ */
-
-.desktop-nav {
-  display: flex;
-}
-
-.hamburger-btn {
-  display: none;
-  padding: 8px;
-  border-radius: 8px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-}
-
-@media (max-width: 639px) {
-  .desktop-nav {
-    display: none !important;
-  }
-
-  .hamburger-btn {
-    display: flex !important;
-  }
-}
-
-/* ============================================
    PAGE CONTAINER
    ============================================ */
 
