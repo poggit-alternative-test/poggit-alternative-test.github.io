@@ -1,56 +1,31 @@
-import type { BuildTier } from '@/types/plugin';
 import type { HTMLAttributes } from 'react';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import type { BuildTier } from '@/types/plugin';
+import { cn } from '@/lib/cn';
 
-export type BadgeVariant = 'verified' | 'unverified' | 'info' | 'warning';
+export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
 }
 
-const variantStyles: Record<BadgeVariant, { bg: string; color: string; border: string }> = {
-  verified: {
-    bg: '#D1FAE5',
-    color: '#065F46',
-    border: '#6EE7B7',
-  },
-  unverified: {
-    bg: '#FEF3C7',
-    color: '#92400E',
-    border: '#FCD34D',
-  },
-  info: {
-    bg: 'var(--color-brand-bg)',
-    color: 'var(--color-brand)',
-    border: 'var(--color-brand)',
-  },
-  warning: {
-    bg: '#FEF3C7',
-    color: '#92400E',
-    border: '#FCD34D',
-  },
+// Tinted fill + readable text. Text colours are the AA-checked `*-fg` tokens.
+const variants: Record<BadgeVariant, string> = {
+  neutral: 'border-border bg-muted text-muted-foreground',
+  info: 'border-primary/30 bg-primary/10 text-link',
+  success: 'border-success/40 bg-success/15 text-success-fg',
+  warning: 'border-warning/50 bg-warning/15 text-warning-fg',
+  danger: 'border-danger/40 bg-danger/10 text-danger-fg',
 };
 
-export function Badge({ variant = 'info', children, style, ...rest }: BadgeProps) {
-  const v = variantStyles[variant];
+export function Badge({ variant = 'neutral', className, children, ...rest }: BadgeProps) {
   return (
     <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '4px',
-        borderRadius: '9999px',
-        paddingLeft: '8px',
-        paddingRight: '8px',
-        paddingTop: '2px',
-        paddingBottom: '2px',
-        fontSize: '11px',
-        fontWeight: 500,
-        backgroundColor: v.bg,
-        color: v.color,
-        border: `1px solid ${v.border}`,
-        ...style,
-      }}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium leading-5',
+        variants[variant],
+        className,
+      )}
       {...rest}
     >
       {children}
@@ -58,25 +33,23 @@ export function Badge({ variant = 'info', children, style, ...rest }: BadgeProps
   );
 }
 
-// Convenience: map BuildTier to Badge
+/** Build-tier badge. Renders nothing when the tier is unknown. */
 export function StatusBadge({ status }: { status: BuildTier | null }) {
-  if (status === null) return null;
-  switch (status) {
-    case 'verified':
-      return (
-        <Badge variant="verified">
-          <CheckCircle2 size={12} />
-          Verified build
-        </Badge>
-      );
-    case 'unverified':
-      return (
-        <Badge variant="unverified">
-          <AlertTriangle size={12} />
-          Unverified
-        </Badge>
-      );
-    default:
-      return null;
+  if (status === 'verified') {
+    return (
+      <Badge variant="success">
+        <CheckCircle2 size={12} aria-hidden="true" />
+        Verified build
+      </Badge>
+    );
   }
+  if (status === 'unverified') {
+    return (
+      <Badge variant="warning">
+        <AlertTriangle size={12} aria-hidden="true" />
+        Unverified
+      </Badge>
+    );
+  }
+  return null;
 }
