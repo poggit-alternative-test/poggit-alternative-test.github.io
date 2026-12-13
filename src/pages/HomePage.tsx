@@ -1,8 +1,9 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Button, Card, Input, buttonStyles } from '@/components/ui';
 import { PluginRowList, PluginRowSkeletonList } from '@/components/PluginRow';
+import { HeroArt } from '@/components/HeroArt';
 import { useRegistry } from '@/hooks/useRegistry';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { ALL_CATEGORIES, CATEGORY_LABELS } from '@/types/plugin';
@@ -28,6 +29,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const { plugins, loading, error } = useRegistry();
   const [query, setQuery] = useState('');
+  const heroText = useRef<HTMLElement>(null);
 
   const { featured, recent, total } = useMemo(() => {
     // useRegistry already sorts featured first, then newest approval first.
@@ -53,8 +55,14 @@ export function HomePage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="max-w-2xl">
+    <>
+      <section className="relative isolate border-b border-border">
+        {/* Decorative wallpaper + particle field; strokes fade out around the text block (heroText). */}
+        <div className="hero-wallpaper" aria-hidden="true">
+          <HeroArt avoid={heroText} />
+        </div>
+        <div className="mx-auto flex max-w-6xl items-center px-4 pb-48 pt-14 sm:min-h-[31rem] sm:px-6 sm:py-20 lg:py-24">
+      <header ref={heroText} className="w-full max-w-2xl">
         <h1 className="text-4xl font-semibold tracking-tight text-foreground">PocketMine-MP plugins</h1>
         <p className="mt-3 text-base leading-7 text-muted-foreground">
           Plugins that a maintainer has reviewed. Every download comes straight from the plugin&rsquo;s own GitHub release.
@@ -90,7 +98,10 @@ export function HomePage() {
           </ul>
         </nav>
       </header>
+        </div>
+      </section>
 
+    <div className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
       {loading && (
         <Section title="Recently added">
           <PluginRowSkeletonList count={5} />
@@ -154,5 +165,6 @@ export function HomePage() {
         </Card>
       </section>
     </div>
+    </>
   );
 }

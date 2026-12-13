@@ -55,6 +55,12 @@ Mocha for dark, brand blue for the main action) and mapped to utility names in `
 Text colours are checked for WCAG AA contrast in both themes. Font: Inter Variable, self-hosted via
 `@fontsource-variable/inter`. The site loads no third-party scripts or stylesheets.
 
+The home page has a decorative wallpaper (`.hero-wallpaper` in `src/index.css` plus the canvas in
+`src/components/HeroArt.tsx`): coloured strokes radiating from one point with a slow ripple travelling through
+them. The wave is always on while the hero is visible. It is hidden from assistive tech, keeps strokes away
+from the text, runs at 30 fps and costs well under a millisecond per frame, and stops drawing while scrolled
+out of view, in a background tab, or on a device too slow to keep up (it then keeps a still picture).
+
 ## Deployment
 
 Pushing to `main` builds and deploys to GitHub Pages (`.github/workflows/deploy-pages.yml`). The build

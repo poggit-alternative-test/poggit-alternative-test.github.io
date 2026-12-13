@@ -34,6 +34,14 @@
     --danger: 210 15 57;             /* fill          #d20f39 */
     --danger-fg: 176 12 48;          /* text          #b00c30 */
     --danger-foreground: 255 255 255;
+
+    /* Decorative palette for the home hero (wallpaper glow + particle strokes). Not used for text. */
+    --art-1: 30 102 245;             /* latte blue   */
+    --art-2: 136 57 239;             /* latte mauve  */
+    --art-3: 23 146 153;             /* latte teal   */
+    --art-4: 254 100 11;             /* latte peach  */
+    --art-5: 210 15 57;              /* latte red    */
+    --art-glow: 0.13;
   }
 
   .dark {
@@ -55,6 +63,13 @@
     --danger: 243 139 168;           /* mocha red     #f38ba8 */
     --danger-fg: 243 139 168;
     --danger-foreground: 30 30 46;
+
+    --art-1: 137 180 250;            /* mocha blue   */
+    --art-2: 203 166 247;            /* mocha mauve  */
+    --art-3: 148 226 213;            /* mocha teal   */
+    --art-4: 250 179 135;            /* mocha peach  */
+    --art-5: 245 194 231;            /* mocha pink   */
+    --art-glow: 0.16;
   }
 
   html {
@@ -238,5 +253,67 @@
   }
   .readme summary {
     @apply cursor-pointer font-medium;
+  }
+}
+
+/* ============================================
+   HOME HERO WALLPAPER
+   Decorative only (aria-hidden in markup). Layers, back to front:
+   soft multi-colour glow on the right, a fine dot grid that only shows near the
+   centre of the art, then the particle canvas (HeroArt). The whole thing fades into
+   the page background at the bottom, so there is no hard edge.
+   ============================================ */
+@layer components {
+  .hero-wallpaper {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+    mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  }
+  .hero-wallpaper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(38% 74% at 80% 30%, rgb(var(--art-1) / calc(var(--art-glow) * 1.25)) 0%, transparent 70%),
+      radial-gradient(30% 64% at 98% 76%, rgb(var(--art-2) / calc(var(--art-glow) * 1)) 0%, transparent 70%),
+      radial-gradient(26% 52% at 66% 98%, rgb(var(--art-3) / calc(var(--art-glow) * 0.8)) 0%, transparent 70%);
+  }
+  .hero-wallpaper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgb(var(--foreground) / 0.24) 1px, transparent 1.3px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(34% 74% at 82% 46%, #000 0%, transparent 74%);
+    mask-image: radial-gradient(34% 74% at 82% 46%, #000 0%, transparent 74%);
+  }
+}
+
+/* Below lg the text block spans most of the width. Dots would sit behind the words (they measurably cut
+   the contrast of the paragraph), so only the soft glow stays, lighter, and the fade starts lower so the
+   burst that HeroArt draws under the text remains visible. */
+@media (max-width: 1023px) {
+  .hero-wallpaper {
+    -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent);
+    mask-image: linear-gradient(to bottom, #000 84%, transparent);
+  }
+  .hero-wallpaper::after {
+    display: none;
+  }
+  .hero-wallpaper::before {
+    background:
+      radial-gradient(60% 40% at 88% 4%, rgb(var(--art-1) / calc(var(--art-glow) * 0.8)) 0%, transparent 70%),
+      radial-gradient(70% 36% at 50% 100%, rgb(var(--art-2) / calc(var(--art-glow) * 1.1)) 0%, transparent 72%);
+  }
+}
+
+/* Windows high-contrast: decoration would only add noise (and its colours are overridden anyway). */
+@media (forced-colors: active) {
+  .hero-wallpaper {
+    display: none;
   }
 }
