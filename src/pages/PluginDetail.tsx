@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
-import DOMPurify from 'dompurify';
+import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize';
 import { Github, Download, ArrowLeft, AlertCircle, Loader2, ChevronDown, Star } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Badge, FeaturedBadge, ForkBadge } from '@/components/Badge';
@@ -13,28 +13,24 @@ import { useRegistry } from '@/hooks/useRegistry';
 import { formatAuthors, formatDate } from '@/lib/format';
 import type { PluginEntry } from '@/types/plugin';
 
-/** Allowed HTML tags for GitHub-flavored markdown */
-const ALLOWED_HTML_TAGS = [
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'p', 'br', 'hr',
-  'ul', 'ol', 'li',
-  'blockquote', 'pre', 'code', 'samp', 'kbd',
-  'strong', 'em', 'b', 'i', 'u', 's', 'del', 'ins', 'mark',
-  'a',
-  'img',
-  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
-  'div', 'span', 'section', 'article', 'details', 'summary',
-  'sup', 'sub',
-  'center',
-];
-
-/** Allowed HTML attributes */
-const ALLOWED_HTML_ATTRS = [
-  'href', 'src', 'alt', 'title', 'class', 'id',
-  'target', 'rel', 'width', 'height',
-  'colspan', 'rowspan', 'headers',
-  'open', 'style', 'align',
-];
+/**
+ * Sanitization schema for README HTML (ARCHITECTURE §6.1).
+ *
+ * Starts from rehype-sanitize's GitHub-style default schema, which drops
+ * <iframe>, <form>, <style>, <base>, <script>, inline `style=`, and all
+ * `on*` handlers. The only addition is the `github-alert*` class on <div>,
+ * produced by preprocessAlerts() below and consumed by the `div` renderer.
+ */
+const sanitizeSchema: Schema = {
+  ...defaultSchema,
+  attributes: {
+    ...defaultSchema.attributes,
+    div: [
+      ...(defaultSchema.attributes?.div ?? []),
+      ['className', /^github-alert(-(note|tip|important|warning|caution))?$/],
+    ],
+  },
+};
 
 /** Generate floating bubble particles for background effect */
 function generateParticles(count: number, isDark: boolean) {
@@ -58,43 +54,6 @@ function convertToRawUrl(url: string): string {
   }
   return url;
 }
-
-/** Sanitize HTML to prevent XSS */
-function sanitizeHtml(dirty: string): string {
-  return DOMPurify.sanitize(dirty, {
-    ALLOWED_TAGS: ALLOWED_HTML_TAGS,
-    ALLOWED_ATTR: ALLOWED_HTML_ATTRS,
-    ALLOW_DATA_ATTR: false,
-  });
-}
-
-/** Custom rehype plugin to sanitize HTML */
-const rehypeSanitize = () => {
-  return (tree: any) => {
-    const walk = (node: any) => {
-      if (node.type === 'raw') {
-        node.value = sanitizeHtml(node.value);
-      }
-      if (node.children) {
-        node.children.forEach(walk);
-      }
-      if (node.properties) {
-        Object.keys(node.properties).forEach((key) => {
-          if (key === 'style') {
-            const style = node.properties.style;
-            if (typeof style === 'string') {
-              node.properties.style = style
-                .replace(/javascript:/gi, '')
-                .replace(/expression\s*\(/gi, '')
-                .replace(/url\s*\(\s*["']?\s*javascript:/gi, 'url(');
-            }
-          }
-        });
-      }
-    };
-    walk(tree);
-  };
-};
 
 /**
  * GitHub alert styles — mengikuti struktur asli GitHub:
@@ -171,34 +130,48 @@ function AlertIcon({ type, color }: { type: string; color: string }) {
 
 /** Preprocess markdown to convert GitHub alerts to HTML */
 function preprocessAlerts(markdown: string): string {
-  // Step 1: Convert **text** and __text__ to HTML <strong> tags
-  // This ensures bold text renders even if rehype-raw interferes
-  let result = markdown.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  result = result.replace(/__(.+?)__/g, '<strong>$1</strong>');
+  // Fenced code blocks must stay byte-for-byte intact. Splitting with a capture
+  // group puts every fenced block at an odd index; only the text between them
+  // is rewritten. (Bold/italic are left to react-markdown — rewriting `*`/`_`
+  // here used to corrupt code such as `my_var_name`.)
+  const parts = markdown.split(/(^(?:```|~~~)[^\n]*\n[\s\S]*?^(?:```|~~~)[ \t]*$)/gm);
+  return parts.map((part, i) => (i % 2 === 1 ? part : convertAlerts(part))).join('');
+}
 
-  // Step 2: Convert *text* and _text_ to HTML <em> tags
-  result = result.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  result = result.replace(/_(.+?)_/g, '<em>$1</em>');
-
-  // Step 3: Convert GitHub alerts
-  result = result.replace(
+/** Convert `> [!NOTE]` style blockquotes into <div class="github-alert ..."> */
+function convertAlerts(markdown: string): string {
+  return markdown.replace(
     /^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*[:.]?\s*\n((?:>.*\n?)+)/gim,
-    (match, type, content) => {
+    (match: string, type: string, content: string) => {
       const style = ALERT_STYLES[type.toLowerCase()];
       if (!style) return match;
 
       // Clean content - remove >  prefixes
       const cleanContent = content
         .split('\n')
-        .map(line => line.replace(/^>\s*/, ''))
+        .map((line: string) => line.replace(/^>\s*/, ''))
         .join('\n')
         .trim();
 
       return `<div class="github-alert github-alert-${type.toLowerCase()}">\n\n${cleanContent}\n\n</div>`;
     }
   );
+}
 
-  return result;
+/**
+ * Resolve a README-relative URL (e.g. `docs/shot.png`, `./a.md`, `/img/x.png`)
+ * against the plugin's repo. Absolute, protocol-relative, hash and mailto URLs
+ * are returned untouched. `kind` picks raw content (images) vs the GitHub UI (links).
+ */
+function resolveRepoUrl(id: string, url: string, kind: 'raw' | 'blob'): string {
+  const trimmed = url.trim();
+  if (trimmed === '' || trimmed.startsWith('#') || /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(trimmed)) {
+    return url;
+  }
+  const clean = trimmed.replace(/^\.?\//, '');
+  return kind === 'raw'
+    ? `https://raw.githubusercontent.com/${id}/HEAD/${clean}`
+    : `https://github.com/${id}/blob/HEAD/${clean}`;
 }
 
 interface VersionOption {
@@ -236,37 +209,52 @@ export function PluginDetail() {
     textUnderlineOffset: '2px',
   };
 
+  // Keyed on the plugin id (a string), not the plugin object, so the README is
+  // only refetched when the user actually navigates to a different plugin.
+  const pluginId = plugin?.id;
   useEffect(() => {
-    if (!plugin) return;
+    // Always clear the previous plugin's README first, otherwise a failed fetch
+    // would keep showing the old plugin's content.
+    setReadme(null);
+    setReadmeError(false);
+    if (!pluginId) return;
+
+    const controller = new AbortController();
 
     const fetchReadme = async () => {
       setReadmeLoading(true);
-      setReadmeError(false);
 
-      const [owner, repo] = plugin.id.split('/');
-      const readmeUrl = `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/README.md`;
-
+      // raw.githubusercontent.com is case-sensitive; READMEs come in several spellings.
+      const candidates = ['README.md', 'readme.md', 'Readme.md'];
       try {
-        const response = await fetch(readmeUrl);
-        if (response.ok) {
+        for (const name of candidates) {
+          const response = await fetch(
+            `https://raw.githubusercontent.com/${pluginId}/HEAD/${name}`,
+            { signal: controller.signal },
+          );
+          if (!response.ok) continue;
+
           const text = await response.text();
           if (text.length > 100 * 1024) {
             setReadmeError(true);
           } else {
             setReadme(text);
           }
-        } else {
+          return;
+        }
+        setReadmeError(true);
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
           setReadmeError(true);
         }
-      } catch {
-        setReadmeError(true);
       } finally {
-        setReadmeLoading(false);
+        if (!controller.signal.aborted) setReadmeLoading(false);
       }
     };
 
     fetchReadme();
-  }, [plugin]);
+    return () => controller.abort();
+  }, [pluginId]);
 
   if (loading) {
     return (
@@ -307,10 +295,16 @@ export function PluginDetail() {
   const isUnavailable = plugin.unavailable === true;
 
   const versionOptions: VersionOption[] = [
+    // Only the currently approved tag has a verified .phar URL in the index.
+    // For older tags the asset file name is unknown (it is not always
+    // "<plugin name>.phar"), so link to that release's page instead of guessing.
     ...(plugin.all_tags ?? []).map(tag => ({
       tag,
       label: tag,
-      download_url: `https://github.com/${plugin.id}/releases/download/${tag}/${plugin.name}.phar`,
+      download_url:
+        tag === plugin.tag && plugin.download_url
+          ? plugin.download_url
+          : `https://github.com/${plugin.id}/releases/tag/${encodeURIComponent(tag)}`,
     })),
     ...(plugin.dev_build ? [{
       tag: plugin.dev_build.tag,
@@ -552,7 +546,9 @@ export function PluginDetail() {
                 <div className="markdown-body" style={{ backgroundColor: colors.card, border: `1px solid ${colors.border}`, borderRadius: '12px', padding: '24px', fontSize: '14px', color: colors.textSecondary, lineHeight: 1.7 }}>
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
-                    rehypePlugins={[rehypeRaw, rehypeSanitize]}
+                    // Order matters: rehypeRaw turns raw HTML into elements, then
+                    // rehypeSanitize must run AFTER it to filter those elements.
+                    rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
                     components={{
                       div: ({ className, children, ...props }) => {
                         // Handle GitHub alerts
@@ -579,7 +575,8 @@ export function PluginDetail() {
                       },
                       a: ({ href, children }) => {
                         if (href?.toLowerCase().startsWith('javascript:')) return <span>{children}</span>;
-                        return <a href={href} target="_blank" rel="noopener noreferrer" style={markdownLinkStyle}>{children}</a>;
+                        const resolvedHref = href ? resolveRepoUrl(plugin.id, href, 'blob') : href;
+                        return <a href={resolvedHref} target="_blank" rel="noopener noreferrer" style={markdownLinkStyle}>{children}</a>;
                       },
                       code: ({ className, children }) => {
                         const isInline = !className;
@@ -631,8 +628,12 @@ export function PluginDetail() {
                       h2: ({ children }) => <h2 style={{ fontSize: '18px', fontWeight: 600, color: colors.textPrimary, marginBottom: '10px', marginTop: '20px' }}>{children}</h2>,
                       h3: ({ children }) => <h3 style={{ fontSize: '16px', fontWeight: 600, color: colors.textPrimary, marginBottom: '8px', marginTop: '16px' }}>{children}</h3>,
                       h4: ({ children }) => <h4 style={{ fontSize: '14px', fontWeight: 600, color: colors.textPrimary, marginBottom: '6px', marginTop: '12px' }}>{children}</h4>,
-                      img: ({ src, alt, align }) => {
-                        const rawSrc = convertToRawUrl(src || '');
+                      img: (imgProps) => {
+                        const { src, alt } = imgProps;
+                        // `align` is a legacy <img> attribute kept by the sanitize schema;
+                        // it is missing from React's ImgHTMLAttributes typing.
+                        const align = (imgProps as { align?: string }).align;
+                        const rawSrc = convertToRawUrl(resolveRepoUrl(plugin.id, src || '', 'raw'));
 
                         const baseStyle: React.CSSProperties = { maxWidth: '100%', height: 'auto', marginTop: '16px', marginBottom: '16px' };
 
