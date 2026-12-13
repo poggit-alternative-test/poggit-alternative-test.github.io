@@ -33,6 +33,11 @@ const sizes: Record<ButtonSize, string> = {
   lg: 'h-11 px-6 text-sm',
 };
 
+/** Button classes, for links that should look like a button (`<a className={buttonStyles(...)}>`). */
+export function buttonStyles(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className?: string): string {
+  return cn(base, variants[variant], sizes[size], className);
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'primary', size = 'md', loading = false, leftIcon, rightIcon, disabled, className, children, ...rest },
   ref,
@@ -41,7 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       disabled={disabled || loading}
-      className={cn(base, variants[variant], sizes[size], className)}
+      className={buttonStyles(variant, size, className)}
       {...rest}
     >
       {loading ? <Spinner size="sm" /> : leftIcon}

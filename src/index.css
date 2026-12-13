@@ -185,23 +185,122 @@ body {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Markdown body */
-.markdown-body {
-  word-wrap: break-word;
-  color: var(--color-text-secondary);
-}
+/* ============================================
+   README PROSE (rendered plugin READMEs)
+   Token-based, so it follows the app theme. The old version relied on a CDN
+   stylesheet that switched with the OS theme instead of the in-app toggle.
+   ============================================ */
+@layer components {
+  .readme {
+    @apply break-words text-sm leading-7 text-foreground;
+  }
+  .readme > :first-child {
+    @apply mt-0;
+  }
+  .readme > :last-child {
+    @apply mb-0;
+  }
 
-.dark.markdown-body {
-  color-scheme: dark;
-}
+  .readme h1,
+  .readme h2,
+  .readme h3,
+  .readme h4,
+  .readme h5,
+  .readme h6 {
+    @apply mb-3 mt-8 scroll-mt-20 font-semibold leading-snug tracking-tight text-foreground;
+  }
+  .readme h1 {
+    @apply border-b border-border pb-2 text-2xl;
+  }
+  .readme h2 {
+    @apply border-b border-border pb-2 text-xl;
+  }
+  .readme h3 {
+    @apply text-lg;
+  }
+  .readme h4,
+  .readme h5,
+  .readme h6 {
+    @apply text-base;
+  }
+  .readme [id] {
+    @apply scroll-mt-20;
+  }
 
-.markdown-body a {
-  color: var(--color-brand);
-}
+  .readme p,
+  .readme ul,
+  .readme ol,
+  .readme blockquote,
+  .readme pre,
+  .readme table,
+  .readme details {
+    @apply my-4;
+  }
 
-.markdown-body img {
-  max-width: 100%;
-  height: auto;
+  .readme ul {
+    @apply list-disc pl-6;
+  }
+  .readme ol {
+    @apply list-decimal pl-6;
+  }
+  .readme li {
+    @apply my-1;
+  }
+  .readme li > ul,
+  .readme li > ol {
+    @apply my-1;
+  }
+  .readme input[type='checkbox'] {
+    @apply mr-2 align-middle;
+  }
+
+  .readme a {
+    @apply text-link underline underline-offset-2;
+  }
+  .readme a:hover {
+    @apply decoration-2;
+  }
+
+  .readme code {
+    @apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em];
+  }
+  .readme pre {
+    @apply overflow-x-auto rounded-lg border border-border bg-card p-4 text-[13px] leading-6;
+  }
+  .readme pre code {
+    @apply bg-transparent p-0 text-inherit;
+  }
+  .readme kbd {
+    @apply rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs;
+  }
+
+  .readme blockquote {
+    @apply border-l-4 border-border pl-4 text-muted-foreground;
+  }
+  .readme hr {
+    @apply my-8 border-border;
+  }
+  .readme img {
+    @apply inline-block max-w-full;
+  }
+
+  .readme table {
+    @apply block w-full overflow-x-auto border-collapse text-sm;
+  }
+  .readme th,
+  .readme td {
+    @apply border border-border px-3 py-2 text-left;
+  }
+  .readme th {
+    @apply bg-muted font-semibold;
+  }
+
+  .readme details {
+    @apply rounded-lg border border-border px-4 py-2;
+  }
+  .readme summary {
+    @apply cursor-pointer font-medium;
+  }
 }
 
 /* ============================================
@@ -230,24 +329,6 @@ body {
 @media (max-width: 480px) {
   .page-container {
     padding: 16px 8px;
-  }
-}
-
-/* ============================================
-   DETAIL LAYOUT
-   ============================================ */
-
-.detail-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  width: 100%;
-}
-
-@media (min-width: 768px) {
-  .detail-layout {
-    max-width: 900px;
-    margin: 0 auto;
   }
 }
 
