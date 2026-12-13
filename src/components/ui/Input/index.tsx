@@ -16,7 +16,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div
       className={cn(
-        'flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm',
+        'flex h-10 min-w-0 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm',
         'text-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
         'focus-within:ring-offset-background',
         wrapperClassName,

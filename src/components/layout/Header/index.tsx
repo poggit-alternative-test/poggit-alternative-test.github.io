@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Github, Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -23,6 +23,7 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
 export function Header() {
   const { resolvedMode, toggleMode } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const nextTheme = resolvedMode === 'dark' ? 'light' : 'dark';
 
@@ -30,7 +31,12 @@ export function Header() {
   useEffect(() => setMenuOpen(false), [location.pathname]);
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      // The focused link disappears with the menu; hand focus back to the button that opened it.
+      menuButtonRef.current?.focus();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
@@ -83,6 +89,7 @@ export function Header() {
             {resolvedMode === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             className={cn(iconButton, 'sm:hidden')}

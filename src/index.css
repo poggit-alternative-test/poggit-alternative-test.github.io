@@ -71,6 +71,12 @@
     outline-offset: 2px;
   }
 
+  /* Elements focused by script (page <h1> after navigation, <main> via the skip link) are not
+     controls; showing a focus ring on them would just be noise. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
   ::selection {
     background: rgb(var(--primary) / 0.25);
   }

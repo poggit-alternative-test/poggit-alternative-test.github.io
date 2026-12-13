@@ -95,6 +95,26 @@ export function ReadmeView({ source, repoId }: ReadmeViewProps) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, rehypeSlug, [rehypeSanitize, sanitizeSchema]]}
         components={{
+          // The page already has an <h1> (the plugin name) and an <h2> ("README"), so the README's own
+          // headings are shifted down two levels for assistive tech. aria-level overrides the native
+          // level, and the styling (which keys off the tag) stays exactly as authored.
+          h1: ({ node: _node, ...props }) => <h1 {...props} aria-level={3} />,
+          h2: ({ node: _node, ...props }) => <h2 {...props} aria-level={4} />,
+          h3: ({ node: _node, ...props }) => <h3 {...props} aria-level={5} />,
+          h4: ({ node: _node, ...props }) => <h4 {...props} aria-level={6} />,
+          h5: ({ node: _node, ...props }) => <h5 {...props} aria-level={6} />,
+          h6: ({ node: _node, ...props }) => <h6 {...props} aria-level={6} />,
+          // GFM task-list checkboxes are disabled and have no label of their own. Hide the control from
+          // assistive tech and say its state in text instead, e.g. "Done: Per-world prices".
+          input: ({ node: _node, ...props }) => {
+            if (props.type !== 'checkbox') return <input {...props} />;
+            return (
+              <>
+                <input {...props} aria-hidden="true" tabIndex={-1} />
+                <span className="sr-only">{props.checked ? 'Done: ' : 'To do: '}</span>
+              </>
+            );
+          },
           a: ({ href, children }) => {
             if (!href || href.toLowerCase().startsWith('javascript:')) return <span>{children}</span>;
             // In-page links stay in this tab and point at the sanitized heading ids.

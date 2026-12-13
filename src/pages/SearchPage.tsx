@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Button, Card, Input, Select } from '@/components/ui';
@@ -84,6 +84,16 @@ export function SearchPage() {
   const start = (page - 1) * PLUGINS_PER_PAGE;
   const pageItems = results.slice(start, start + PLUGINS_PER_PAGE);
   const hasFilters = query !== '' || category !== 'all';
+
+  // After paging, move focus to the first result. Otherwise it stays on the pagination button at the
+  // bottom of a list that has just been replaced, and the next Tab continues from there (keyboard users)
+  // or from <body> (the browser drops focus when the element is re-rendered).
+  const focusFirstResult = useRef(false);
+  useEffect(() => {
+    if (!focusFirstResult.current) return;
+    focusFirstResult.current = false;
+    document.querySelector<HTMLElement>('main ul li a')?.focus({ preventScroll: true });
+  }, [page]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -203,6 +213,8 @@ export function SearchPage() {
             showingStart={start + 1}
             showingEnd={start + pageItems.length}
             onPageChange={(next) => {
+              if (next === page) return;
+              focusFirstResult.current = true;
               update({ page: next === 1 ? null : String(next) }, { resetPage: false });
               window.scrollTo({ top: 0 });
             }}

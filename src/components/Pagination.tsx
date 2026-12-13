@@ -26,7 +26,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, totalItems, 
 
   return (
     <nav aria-label="Pagination" className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-      <p className="text-sm text-muted-foreground tabular-nums">
+      <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
         Showing {showingStart}&ndash;{showingEnd} of {totalItems}
       </p>
 

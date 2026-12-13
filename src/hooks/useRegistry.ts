@@ -58,20 +58,30 @@ async function loadRegistry(): Promise<PluginEntry[]> {
 }
 
 let registryRequest: Promise<PluginEntry[]> | null = null;
+/** The index once it has loaded, so pages that mount later can render it on their very first paint. */
+let loadedPlugins: PluginEntry[] | null = null;
 
 function getRegistry(): Promise<PluginEntry[]> {
   if (!registryRequest) {
-    registryRequest = loadRegistry().catch((err) => {
-      registryRequest = null; // allow a retry on the next mount
-      throw err;
-    });
+    registryRequest = loadRegistry()
+      .then((data) => {
+        loadedPlugins = data;
+        return data;
+      })
+      .catch((err) => {
+        registryRequest = null; // allow a retry on the next mount
+        throw err;
+      });
   }
   return registryRequest;
 }
 
 export function useRegistry(): UseRegistryResult {
-  const [plugins, setPlugins] = useState<PluginEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Start from the already-loaded index when there is one. Starting empty on every page made each
+  // navigation flash a skeleton, restored scroll positions to a too-short page (Back landed near the
+  // top), and meant the new page's <h1> did not exist yet when focus had to move to it.
+  const [plugins, setPlugins] = useState<PluginEntry[]>(loadedPlugins ?? []);
+  const [loading, setLoading] = useState(loadedPlugins === null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
