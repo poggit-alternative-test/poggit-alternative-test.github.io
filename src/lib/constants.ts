@@ -36,6 +36,23 @@ export const GIT_LOGO = '/axolotl-git.svg';
 export const REGISTRY_REPO = 'poggit-alternative-test/plugin-registry';
 
 /**
+ * GitHub URLs for the registry repo, derived from REGISTRY_REPO so switching
+ * orgs (e.g. back to axolotl-pm) is a one-line change above.
+ * `/blob/HEAD/` resolves to the default branch server-side.
+ */
+export const REGISTRY_URL = `https://github.com/${REGISTRY_REPO}`;
+export const REGISTRY_FORK_URL = `${REGISTRY_URL}/fork`;
+export const CONTRIBUTING_URL = `${REGISTRY_URL}/blob/HEAD/CONTRIBUTING.md`;
+
+/**
+ * The CI actions repo that signs verified builds (SLSA attestation).
+ * Intentionally still under axolotl-pm: it does not exist in the
+ * poggit-alternative-test org, and the registry workflows verify attestations
+ * against this exact signer — see SIGNER_WORKFLOW in validate-pr.yml / approve-pr.yml.
+ */
+export const ACTIONS_REPO_URL = 'https://github.com/axolotl-pm/pmmp-plugin-actions';
+
+/**
  * Base URL for raw content from the registry repo.
  * Uses /HEAD/ — GitHub resolves this to the default branch server-side.
  */

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Github, Heart } from 'lucide-react';
+import { REGISTRY_URL } from '@/lib/constants';
 
 export function Footer() {
   const [isDark, setIsDark] = useState(() => !document.documentElement.classList.contains('light'));
@@ -23,7 +24,7 @@ export function Footer() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '12px', color: textMuted }}>
           © 2026 Axolotl-PM
           <span style={{ margin: '0 8px' }}>•</span>
-          <a href="https://github.com/axolotl-pm/plugin-registry" target="_blank" rel="noopener noreferrer" style={{ color: textMuted, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', transition: 'color 0.2s ease' }}>
+          <a href={REGISTRY_URL} target="_blank" rel="noopener noreferrer" style={{ color: textMuted, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', transition: 'color 0.2s ease' }}>
             <Github size={12} />
             GitHub
           </a>

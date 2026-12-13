@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Github } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { useRegistry } from '@/hooks/useRegistry';
-import { useTheme } from '@/contexts/ThemeContext';
+import { resolveIconUrl } from '@/lib/iconResolver';
+import { REGISTRY_FORK_URL, CONTRIBUTING_URL } from '@/lib/constants';
 import type { PluginEntry } from '@/types/plugin';
 
 // Generate particles for background effect
@@ -102,7 +103,9 @@ function FeaturedBadge() {
 function FeaturedPluginCard({ plugin, delay = 0 }: { plugin: PluginEntry; delay?: number }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isDark, setIsDark] = useState(() => !document.documentElement.classList.contains('light'));
-  const iconUrl = plugin.icon_url;
+  // Same fallback chain as the plugin list (icon_url → icon_path → conventions → default),
+  // so a missing icon_url no longer leaves an empty box on featured cards.
+  const iconUrl = resolveIconUrl(plugin);
 
   useEffect(() => {
     // Check initial theme
@@ -122,8 +125,6 @@ function FeaturedPluginCard({ plugin, delay = 0 }: { plugin: PluginEntry; delay?
   const textColor = isDark ? '#F8FAFC' : '#0F172A';
   const textSecColor = isDark ? '#94A3B8' : '#475569';
   const textMutedColor = isDark ? '#64748B' : '#94A3B8';
-  const surface2Color = isDark ? '#111827' : '#F1F5F9';
-  const surface3Color = isDark ? '#1F2937' : '#E2E8F0';
   const borderColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.08)';
   const cardBg = isDark
     ? (isHovered ? 'rgba(17, 24, 39, 0.98)' : 'rgba(17, 24, 39, 0.92)')
@@ -291,7 +292,6 @@ function FeaturedPluginCard({ plugin, delay = 0 }: { plugin: PluginEntry; delay?
 }
 
 export function HomePage() {
-  const { resolvedMode } = useTheme();
   const { plugins, loading } = useRegistry();
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [isDark, setIsDark] = useState(() => !document.documentElement.classList.contains('light'));
@@ -781,14 +781,14 @@ export function HomePage() {
                   }}
                 >
                   <a
-                    href="https://github.com/axolotl-pm/plugin-registry/fork"
+                    href={REGISTRY_FORK_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     <Button leftIcon={<Github size={16} />}>Fork Registry</Button>
                   </a>
                   <a
-                    href="https://github.com/axolotl-pm/plugin-registry/blob/main/CONTRIBUTING.md"
+                    href={CONTRIBUTING_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

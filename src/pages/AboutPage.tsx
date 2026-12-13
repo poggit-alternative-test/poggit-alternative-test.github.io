@@ -1,11 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui';
+import {
+  REGISTRY_INDEX_URL,
+  REGISTRY_URL,
+  REGISTRY_FORK_URL,
+  CONTRIBUTING_URL,
+  ACTIONS_REPO_URL,
+} from '@/lib/constants';
 import { Github, FileText, Shield, CheckCircle2, AlertTriangle, Lock, Users, ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 
 export function AboutPage() {
   const [isDark, setIsDark] = useState(() => !document.documentElement.classList.contains('light'));
   const [pageLoaded, setPageLoaded] = useState(false);
   const [particles] = useState(() => generateParticles(15, false));
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   // Theme detection
   useEffect(() => {
@@ -23,9 +31,33 @@ export function AboutPage() {
     setPageLoaded(true);
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch(REGISTRY_INDEX_URL, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error(`Registry request failed: ${response.status}`);
+        return response.json();
+      })
+      .then((data: unknown) => {
+        if (!Array.isArray(data)) return;
+
+        const latestSync = data
+          .map(entry => entry?.last_synced_at)
+          .filter((value): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value)))
+          .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+
+        if (latestSync) setLastSyncedAt(latestSync);
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') console.error('Unable to load registry sync time:', error);
+      });
+
+    return () => controller.abort();
+  }, []);
+
   // Theme-aware colors
   const bgColor = isDark ? '#09090B' : '#F8FAFC';
-  const surfaceColor = isDark ? 'rgba(24, 24, 27, 0.9)' : 'rgba(255, 255, 255, 0.98)';
   const borderColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.08)';
   const cardBg = isDark ? 'rgba(24, 24, 27, 0.9)' : 'rgba(255, 255, 255, 0.98)';
   const textPrimary = isDark ? '#FAFAFA' : '#0F172A';
@@ -156,6 +188,20 @@ export function AboutPage() {
                 <p style={{ fontSize: '13px', color: textMuted }}>{stat.label}</p>
               </div>
             ))}
+            {lastSyncedAt && (
+              <div style={{ textAlign: 'center' }}>
+                <p style={{ fontSize: '28px', fontWeight: 800, color: brandColor, marginBottom: '4px' }}>
+                  <time dateTime={lastSyncedAt} title={`${new Intl.DateTimeFormat('en-US', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                    timeZone: 'UTC',
+                  }).format(new Date(lastSyncedAt))} UTC`}>
+                    {formatTimeAgo(lastSyncedAt)}
+                  </time>
+                </p>
+                <p style={{ fontSize: '13px', color: textMuted }}>Last Synced</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -365,12 +411,12 @@ export function AboutPage() {
             Fork the registry, add your plugin, and submit a Pull Request.
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <a href="https://github.com/axolotl-pm/plugin-registry/fork" target="_blank" rel="noopener noreferrer">
+            <a href={REGISTRY_FORK_URL} target="_blank" rel="noopener noreferrer">
               <Button size="lg" rightIcon={<ArrowRight size={16} />}>
                 Fork Registry
               </Button>
             </a>
-            <a href="https://github.com/axolotl-pm/plugin-registry/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
+            <a href={CONTRIBUTING_URL} target="_blank" rel="noopener noreferrer">
               <Button size="lg" variant="secondary" leftIcon={<FileText size={16} />}>
                 Guide
               </Button>
@@ -389,7 +435,7 @@ export function AboutPage() {
           flexWrap: 'wrap',
         }}>
           <a
-            href="https://github.com/axolotl-pm/plugin-registry"
+            href={REGISTRY_URL}
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -406,7 +452,7 @@ export function AboutPage() {
             Registry
           </a>
           <a
-            href="https://github.com/axolotl-pm/pmmp-plugin-actions"
+            href={ACTIONS_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -443,6 +489,23 @@ export function AboutPage() {
       `}</style>
     </div>
   );
+}
+
+function formatTimeAgo(timestamp: string): string {
+  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1000));
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 60 * 60 * 24 * 365],
+    ['month', 60 * 60 * 24 * 30],
+    ['week', 60 * 60 * 24 * 7],
+    ['day', 60 * 60 * 24],
+    ['hour', 60 * 60],
+    ['minute', 60],
+    ['second', 1],
+  ];
+  const [unit, secondsPerUnit] = units.find(([, seconds]) => elapsedSeconds >= seconds) ?? units[units.length - 1];
+  const value = Math.floor(elapsedSeconds / secondsPerUnit);
+
+  return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-value, unit);
 }
 
 // Generate particles
