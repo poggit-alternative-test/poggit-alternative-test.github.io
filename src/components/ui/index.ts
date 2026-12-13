@@ -3,3 +3,4 @@ export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 export { Badge, StatusBadge } from './Badge';
 export { Spinner } from './Spinner';
 export { Input } from './Input';
+export { Select } from './Select';
