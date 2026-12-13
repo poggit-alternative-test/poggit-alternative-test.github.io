@@ -1,214 +1,83 @@
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
-import { useTheme } from '@/contexts/ThemeContext';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui';
+import { cn } from '@/lib/cn';
 
 interface PaginationProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  itemsPerPage: number;
   totalItems: number;
   showingStart: number;
   showingEnd: number;
 }
 
-export function Pagination({
-  currentPage,
-  totalPages,
-  onPageChange,
-  showingStart,
-  showingEnd,
-  totalItems,
-}: PaginationProps) {
-  const { colors } = useTheme();
+/** Pages to render: first, last, and a window around the current page, with gaps as 'gap'. */
+function pageWindow(current: number, total: number): Array<number | 'gap'> {
+  const pages: Array<number | 'gap'> = [];
+  for (let i = 1; i <= total; i++) {
+    if (i === 1 || i === total || Math.abs(i - current) <= 1) pages.push(i);
+    else if (pages[pages.length - 1] !== 'gap') pages.push('gap');
+  }
+  return pages;
+}
 
+export function Pagination({ currentPage, totalPages, onPageChange, totalItems, showingStart, showingEnd }: PaginationProps) {
   if (totalPages <= 1) return null;
 
-  // Generate page numbers to show
-  const getPageNumbers = (): (number | 'ellipsis')[] => {
-    const pages: (number | 'ellipsis')[] = [];
-    const delta = 1; // Pages to show on each side of current
-
-    for (let i = 1; i <= totalPages; i++) {
-      if (
-        i === 1 ||
-        i === totalPages ||
-        (i >= currentPage - delta && i <= currentPage + delta)
-      ) {
-        pages.push(i);
-      } else if (pages[pages.length - 1] !== 'ellipsis') {
-        pages.push('ellipsis');
-      }
-    }
-
-    return pages;
-  };
-
-  const pageNumbers = getPageNumbers();
-
-  const buttonBase: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: '36px',
-    height: '36px',
-    padding: '0 8px',
-    borderRadius: '8px',
-    border: `1px solid ${colors.border}`,
-    backgroundColor: colors.surface,
-    color: colors.textSecondary,
-    fontSize: '13px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  };
-
-  const buttonHover: React.CSSProperties = {
-    ...buttonBase,
-    borderColor: colors.brand,
-    color: colors.brand,
-  };
-
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '16px',
-        marginTop: '32px',
-        paddingTop: '24px',
-        borderTop: `1px solid ${colors.border}`,
-      }}
-    >
-      {/* Results info */}
-      <p
-        style={{
-          fontSize: '13px',
-          color: colors.textMuted,
-        }}
-      >
-        Showing <span style={{ fontWeight: 600, color: colors.textSecondary }}>{showingStart}</span>
-        {' '}-{' '}
-        <span style={{ fontWeight: 600, color: colors.textSecondary }}>{showingEnd}</span>
-        {' '}of{' '}
-        <span style={{ fontWeight: 600, color: colors.textSecondary }}>{totalItems}</span>
-        {' '}plugins
+    <nav aria-label="Pagination" className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+      <p className="text-sm text-muted-foreground tabular-nums">
+        Showing {showingStart}&ndash;{showingEnd} of {totalItems}
       </p>
 
-      {/* Page buttons */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '4px',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-        }}
-      >
-        {/* First page */}
-        <button
-          onClick={() => onPageChange(1)}
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={currentPage === 1}
-          style={{
-            ...buttonBase,
-            opacity: currentPage === 1 ? 0.5 : 1,
-            cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-          }}
-          aria-label="Go to first page"
-        >
-          <ChevronsLeft size={16} />
-        </button>
-
-        {/* Previous page */}
-        <button
           onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          style={{
-            ...buttonBase,
-            opacity: currentPage === 1 ? 0.5 : 1,
-            cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-          }}
-          aria-label="Go to previous page"
+          leftIcon={<ChevronLeft size={14} aria-hidden="true" />}
         >
-          <ChevronLeft size={16} />
-        </button>
+          Previous
+        </Button>
 
-        {/* Page numbers */}
-        {pageNumbers.map((page, index) =>
-          page === 'ellipsis' ? (
-            <span
-              key={`ellipsis-${index}`}
-              style={{
-                ...buttonBase,
-                border: 'none',
-                background: 'transparent',
-                cursor: 'default',
-              }}
-            >
-              …
-            </span>
-          ) : (
-            <button
-              key={page}
-              onClick={() => onPageChange(page)}
-              style={
-                currentPage === page
-                  ? {
-                      ...buttonBase,
-                      backgroundColor: colors.brand,
-                      borderColor: colors.brand,
-                      color: '#FFFFFF',
-                      fontWeight: 600,
-                    }
-                  : buttonBase
-              }
-              onMouseEnter={(e) => {
-                if (currentPage !== page) {
-                  Object.assign(e.currentTarget.style, buttonHover);
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (currentPage !== page) {
-                  e.currentTarget.style.borderColor = colors.border;
-                  e.currentTarget.style.color = colors.textSecondary;
-                }
-              }}
-              aria-label={`Go to page ${page}`}
-              aria-current={currentPage === page ? 'page' : undefined}
-            >
-              {page}
-            </button>
-          )
-        )}
+        <ul className="flex items-center gap-1">
+          {pageWindow(currentPage, totalPages).map((page, i) =>
+            page === 'gap' ? (
+              <li key={`gap-${i}`} aria-hidden="true" className="px-1 text-sm text-muted-foreground">
+                &hellip;
+              </li>
+            ) : (
+              <li key={page}>
+                <button
+                  type="button"
+                  onClick={() => onPageChange(page)}
+                  aria-label={`Page ${page}`}
+                  aria-current={page === currentPage ? 'page' : undefined}
+                  className={cn(
+                    'h-8 min-w-8 rounded-md px-2 text-sm font-medium tabular-nums transition-colors',
+                    page === currentPage
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  )}
+                >
+                  {page}
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
 
-        {/* Next page */}
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={currentPage === totalPages}
           onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          style={{
-            ...buttonBase,
-            opacity: currentPage === totalPages ? 0.5 : 1,
-            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-          }}
-          aria-label="Go to next page"
+          rightIcon={<ChevronRight size={14} aria-hidden="true" />}
         >
-          <ChevronRight size={16} />
-        </button>
-
-        {/* Last page */}
-        <button
-          onClick={() => onPageChange(totalPages)}
-          disabled={currentPage === totalPages}
-          style={{
-            ...buttonBase,
-            opacity: currentPage === totalPages ? 0.5 : 1,
-            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-          }}
-          aria-label="Go to last page"
-        >
-          <ChevronsRight size={16} />
-        </button>
+          Next
+        </Button>
       </div>
-    </div>
+    </nav>
   );
 }
