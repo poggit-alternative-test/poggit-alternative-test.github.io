@@ -37,21 +37,6 @@ export default {
           fg: token('danger-fg'),
           foreground: token('danger-foreground'),
         },
-
-        // Legacy brand scale — only for pages not yet migrated to the tokens above.
-        brand: {
-          50: '#EBF5FF',
-          100: '#D9EBFF',
-          200: '#BAD6FF',
-          300: '#8BBAFF',
-          400: '#508DFF',
-          500: '#1F65FF',
-          600: '#084DE6',
-          700: '#0137C1',
-          800: '#012A98',
-          900: '#012170',
-          950: '#010B2E',
-        },
       },
       fontFamily: {
         sans: ['"Inter Variable"', ...defaultTheme.fontFamily.sans],

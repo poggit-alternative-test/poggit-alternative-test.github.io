@@ -16,6 +16,7 @@ const paddings: Record<CardPadding, string> = {
   lg: 'p-6',
 };
 
+/** Flat surface with a border. No shadow, no blur. */
 export function Card({ hover = false, padding = 'md', className, ...rest }: CardProps) {
   return (
     <div
@@ -28,24 +29,4 @@ export function Card({ hover = false, padding = 'md', className, ...rest }: Card
       {...rest}
     />
   );
-}
-
-export function CardHeader({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mb-3 border-b border-border pb-3', className)} {...rest} />;
-}
-
-export function CardTitle({ className, ...rest }: HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('text-base font-semibold tracking-tight text-foreground', className)} {...rest} />;
-}
-
-export function CardDescription({ className, ...rest }: HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('mt-1 text-sm text-muted-foreground', className)} {...rest} />;
-}
-
-export function CardContent({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('pt-3', className)} {...rest} />;
-}
-
-export function CardFooter({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mt-3 border-t border-border pt-3', className)} {...rest} />;
 }

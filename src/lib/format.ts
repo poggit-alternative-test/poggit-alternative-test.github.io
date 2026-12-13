@@ -58,12 +58,3 @@ export function formatRelativeTime(timestamp: string, now: number = Date.now()):
   const [unit, secondsPerUnit] = units.find(([, seconds]) => elapsedSeconds >= seconds) ?? units[units.length - 1];
   return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-Math.floor(elapsedSeconds / secondsPerUnit), unit);
 }
-
-/**
- * Format a number into compact notation (e.g. 1.2K, 3.4M).
- */
-export function formatCompact(num: number): string {
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
-  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
-  return String(num);
-}

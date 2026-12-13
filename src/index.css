@@ -57,6 +57,14 @@
     --danger-foreground: 30 30 46;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply antialiased bg-background text-foreground font-sans;
+  }
+
   /* Visible keyboard focus everywhere; mouse clicks don't show it. */
   :focus-visible {
     outline: 2px solid rgb(var(--ring));
@@ -65,6 +73,17 @@
 
   ::selection {
     background: rgb(var(--primary) / 0.25);
+  }
+
+  /* Touch screens: make standalone controls comfortably tappable (44px). Inline text
+     links, e.g. inside README prose, are deliberately left out so they don't stretch. */
+  @media (pointer: coarse) {
+    button,
+    select,
+    header a,
+    footer a {
+      min-height: 44px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -79,92 +98,10 @@
   }
 }
 
-@layer base {
-  :root {
-    /* Light theme - soft */
-    --color-bg: #F8FAFC;
-    --color-surface: #FFFFFF;
-    --color-surface-2: #F1F5F9;
-    --color-surface-3: #E2E8F0;
-    --color-border: #E2E8F0;
-    --color-card: #FFFFFF;
-    --color-text-primary: #1E293B;
-    --color-text-secondary: #475569;
-    --color-text-muted: #64748B;
-    --color-brand: #3B82F6;
-    --color-brand-bg: #DBEAFE;
-    --color-cyan: #06B6D4;
-    --color-purple: #8B5CF6;
-
-    /* Soft light design variables */
-    --surface: #FFFFFF;
-    --surface-2: #F1F5F9;
-    --surface-3: #E2E8F0;
-    --text: #1E293B;
-    --text-sec: #475569;
-    --text-muted: #64748B;
-    --card-bg: rgba(255, 255, 255, 0.7);
-    --card-border: rgba(226, 232, 240, 0.4);
-    --glow-intensity: 0.15;
-  }
-
-  .dark {
-    /* Design proposal dark theme */
-    --color-bg: #0A0E17;
-    --color-surface: #111827;
-    --color-surface-2: #111827;
-    --color-surface-3: #1F2937;
-    --color-border: #1F2937;
-    --color-card: #111827;
-    --color-text-primary: #F8FAFC;
-    --color-text-secondary: #94A3B8;
-    --color-text-muted: #64748B;
-    --color-brand: #084DE6;
-    --color-brand-bg: #010B2E;
-    --color-cyan: #22D3EE;
-    --color-purple: #A78BFA;
-
-    /* Design proposal variables - dark */
-    --surface: #0A0E17;
-    --surface-2: #111827;
-    --surface-3: #1F2937;
-    --text: #F8FAFC;
-    --text-sec: #94A3B8;
-    --text-muted: #64748B;
-    --card-bg: rgba(17, 24, 39, 0.95);
-    --card-border: rgba(255, 255, 255, 0.06);
-    --glow-intensity: 0.25;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  body {
-    @apply antialiased bg-background text-foreground font-sans;
-  }
-}
-
-@layer components {
-  .btn {
-    @apply inline-flex items-center justify-center rounded-[10px] px-4 py-2 text-sm font-medium transition-all duration-150;
-  }
-
-  .input {
-    @apply block w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)];
-  }
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
-/* Custom scrollbar */
+/* Slim scrollbars that follow the theme tokens. */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -172,17 +109,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
+  background: rgb(var(--border));
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-muted);
-}
-
-/* Theme transition */
-body {
-  transition: background-color 0.15s ease, color 0.15s ease;
+  background: rgb(var(--muted-foreground));
 }
 
 /* ============================================
@@ -301,169 +233,4 @@ body {
   .readme summary {
     @apply cursor-pointer font-medium;
   }
-}
-
-/* ============================================
-   PAGE CONTAINER
-   ============================================ */
-
-.page-container {
-  overflow-x: visible;
-  max-width: 100%;
-  margin: 0;
-  padding: 32px 16px;
-}
-
-@media (max-width: 1024px) {
-  .page-container {
-    padding: 24px 12px;
-  }
-}
-
-@media (max-width: 767px) {
-  .page-container {
-    padding: 20px 10px;
-  }
-}
-
-@media (max-width: 480px) {
-  .page-container {
-    padding: 16px 8px;
-  }
-}
-
-/* ============================================
-   GENERAL RESPONSIVE HELPERS
-   ============================================ */
-
-@media (max-width: 767px) {
-  .hide-on-mobile {
-    display: none !important;
-  }
-}
-
-@media (min-width: 1024px) {
-  .hide-on-tablet {
-    display: none !important;
-  }
-}
-
-@media (pointer: coarse) {
-  button,
-  a,
-  [role="button"] {
-    min-height: 44px;
-    min-width: 44px;
-  }
-}
-
-table,
-pre {
-  display: block;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-img {
-  max-width: 100%;
-  height: auto;
-}
-
-/* ============================================
-   ANIMATIONS
-   ============================================ */
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes bgShift {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(3%, 2%) scale(1.02); }
-}
-
-@keyframes particleFloat {
-  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
-  5% { opacity: 0.1; }
-  95% { opacity: 0.1; }
-  100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
-}
-
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-@keyframes glow {
-  0%, 100% { opacity: 0.4; transform: scaleX(0.8); }
-  50% { opacity: 0.8; transform: scaleX(1); }
-}
-
-@keyframes pulseGlow {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
-
-@keyframes floatCard {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes pulseDot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(0.8); }
-}
-
-@keyframes logoPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(8, 77, 230, 0.4); }
-  50% { box-shadow: 0 0 25px 8px rgba(8, 77, 230, 0.15); }
-}
-
-/* Animation classes */
-.animate-fade-in-up {
-  animation: fadeInUp 0.8s ease-out forwards;
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.6s ease-out forwards;
-}
-
-.animate-float {
-  animation: floatCard 6s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 4s ease-in-out infinite;
-}
-
-/* Scroll reveal */
-.reveal {
-  opacity: 0;
-  transform: translateY(40px);
-  transition: opacity 0.7s ease-out, transform 0.7s ease-out;
-}
-
-.reveal.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, var(--color-brand), var(--color-cyan), var(--color-purple));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }

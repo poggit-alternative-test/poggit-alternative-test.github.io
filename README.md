@@ -1,32 +1,54 @@
-# React + TypeScript + Vite
+# Axolotl Plugin Registry — site
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The website for the Axolotl PocketMine-MP plugin registry: a read-only viewer where people browse
+plugins and download them from each plugin's own GitHub release. There is no backend and no login.
 
-Currently, two official plugins are available:
+The data lives in a separate repo, [`plugin-registry`](https://github.com/poggit-alternative-test/plugin-registry),
+where plugins are submitted by pull request, reviewed by a maintainer, and written to `data/index.json`.
+This site only reads that file.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Development
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run typecheck  # tsc --noEmit
+npm run build      # production build into dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+After changing `tailwind.config.js`, stop and restart `npm run dev`. A running dev server keeps the old
+Tailwind config in memory and fails with "The `bg-background` class does not exist".
+
+## How it works
+
+- **Registry data:** `src/hooks/useRegistry.ts` fetches `data/index.json` from the registry repo once per
+  visit (URLs are built from `REGISTRY_REPO` in `src/lib/constants.ts`). Download counts and stars are
+  stored in that file and refreshed by the registry's scheduled workflow; the site never calls the GitHub
+  API for them.
+- **READMEs:** fetched straight from `raw.githubusercontent.com` and rendered with `react-markdown`.
+  Raw HTML goes through `rehype-raw`, then `rehype-slug`, then `rehype-sanitize` (in that order, the
+  sanitizer must come last). See `src/lib/readme.ts` and `src/components/ReadmeView.tsx`.
+- **Links from registry data** (download, repository) are only used when they are `https` URLs.
+
+## Structure
+
+```
+src/
+  pages/        Home, plugin list (/plugins), plugin detail (/plugins/:owner%2Frepo), About, 404
+  components/   PluginRow, PluginIcon, ReadmeView, Pagination, layout/ (Header, Footer), ui/ (Button, Badge, Card, Input, Select, Spinner)
+  hooks/        useRegistry, useReadme, usePageTitle
+  lib/          constants, format helpers, readme helpers, icon resolver
+  contexts/     ThemeContext (light / dark / system)
+```
+
+## Design
+
+Tailwind CSS with design tokens defined as CSS variables in `src/index.css` (Catppuccin Latte for light,
+Mocha for dark, brand blue for the main action) and mapped to utility names in `tailwind.config.js`.
+Text colours are checked for WCAG AA contrast in both themes. Font: Inter Variable, self-hosted via
+`@fontsource-variable/inter`. The site loads no third-party scripts or stylesheets.
+
+## Deployment
+
+Pushing to `main` builds and deploys to GitHub Pages (`.github/workflows/deploy-pages.yml`). The build
+also writes `404.html` as a copy of `index.html` so deep links work on GitHub Pages.

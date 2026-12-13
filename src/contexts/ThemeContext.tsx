@@ -1,50 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-export interface ThemeColors {
-  bg: string;
-  surface: string;
-  border: string;
-  card: string;
-  textPrimary: string;
-  textSecondary: string;
-  textMuted: string;
-  brand: string;
-  brandBg: string;
-}
-
-const lightColors: ThemeColors = {
-  bg: '#FAFAFA',
-  surface: '#FFFFFF',
-  border: '#E4E4E7',
-  card: '#F4F4F5',
-  textPrimary: '#09090B',
-  textSecondary: '#52525B',
-  textMuted: '#A1A1AA',
-  brand: '#084DE6',
-  brandBg: '#EBF5FF',
-};
-
-const darkColors: ThemeColors = {
-  bg: '#09090B',
-  surface: '#111113',
-  border: '#27272A',
-  card: '#18181B',
-  textPrimary: '#FAFAFA',
-  textSecondary: '#A1A1AA',
-  textMuted: '#52525B',
-  brand: '#084DE6',
-  brandBg: '#010B2E',
-};
-
-type PrefersDark = boolean;
-
 interface ThemeContextValue {
+  /** The user's choice, which may be "system". */
   mode: ThemeMode;
-  colors: ThemeColors;
+  /** What is actually applied right now. */
   resolvedMode: 'light' | 'dark';
   setMode: (mode: ThemeMode) => void;
+  /** Flip between light and dark (leaves "system" behind). */
   toggleMode: () => void;
 }
 
@@ -52,32 +16,32 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const STORAGE_KEY = 'axolotl-theme';
 
-function getSystemPrefersDark(): PrefersDark {
+function getSystemPrefersDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-function computeColors(mode: ThemeMode, systemDark: PrefersDark): ThemeColors {
-  if (mode === 'system') {
-    return systemDark ? darkColors : lightColors;
-  }
-  return mode === 'dark' ? darkColors : lightColors;
-}
-
-function computeResolvedMode(mode: ThemeMode, systemDark: PrefersDark): 'light' | 'dark' {
+function resolve(mode: ThemeMode, systemDark: boolean): 'light' | 'dark' {
   if (mode === 'system') return systemDark ? 'dark' : 'light';
   return mode;
 }
 
-export function ThemeProvider({ children }: { children: JSX.Element }) {
+/**
+ * Colours themselves live in CSS variables (src/index.css), switched by the `light` /
+ * `dark` class on <html>. This provider only owns the choice and keeps that class
+ * (and localStorage) in sync. index.html sets the class before React loads, to avoid a flash.
+ */
+export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
-    } catch {}
+    } catch {
+      /* storage unavailable (private mode): fall back to the system theme */
+    }
     return 'system';
   });
 
-  const [systemDark, setSystemDark] = useState<PrefersDark>(getSystemPrefersDark);
+  const [systemDark, setSystemDark] = useState<boolean>(getSystemPrefersDark);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -86,32 +50,29 @@ export function ThemeProvider({ children }: { children: JSX.Element }) {
     return () => mq.removeEventListener('change', handler);
   }, []);
 
+  const resolvedMode = resolve(mode, systemDark);
+
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove('light', 'dark');
-    const resolved = computeResolvedMode(mode, systemDark);
-    root.classList.add(resolved);
-  }, [mode, systemDark]);
+    root.classList.add(resolvedMode);
+  }, [resolvedMode]);
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
-    } catch {}
+    } catch {
+      /* ignore: the choice still applies for this visit */
+    }
   }, []);
 
   const toggleMode = useCallback(() => {
-    const resolved = computeResolvedMode(mode, systemDark);
-    setMode(resolved === 'dark' ? 'light' : 'dark');
-  }, [mode, systemDark, setMode]);
-
-  const colors = computeColors(mode, systemDark);
-  const resolvedMode = computeResolvedMode(mode, systemDark);
+    setMode(resolvedMode === 'dark' ? 'light' : 'dark');
+  }, [resolvedMode, setMode]);
 
   return (
-    <ThemeContext.Provider value={{ mode, colors, resolvedMode, setMode, toggleMode }}>
-      {children}
-    </ThemeContext.Provider>
+    <ThemeContext.Provider value={{ mode, resolvedMode, setMode, toggleMode }}>{children}</ThemeContext.Provider>
   );
 }
 

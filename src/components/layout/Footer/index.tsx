@@ -20,7 +20,7 @@ export function Footer() {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-sm transition-colors hover:text-foreground"
+                className="inline-flex items-center rounded-sm transition-colors hover:text-foreground"
               >
                 {link.label}
                 <span className="sr-only"> (opens in a new tab)</span>

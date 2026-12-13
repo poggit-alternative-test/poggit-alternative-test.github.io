@@ -3,11 +3,6 @@
  */
 
 /**
- * Brand name for display purposes.
- */
-export const BRAND_NAME = 'Axolotl-PM';
-
-/**
  * Number of plugins to display per page in the plugin list.
  */
 export const PLUGINS_PER_PAGE = 24;
@@ -24,11 +19,6 @@ export const DEFAULT_PLUGIN_ICON =
  * Path to the site logo SVG (header nav logo).
  */
 export const SITE_LOGO = '/axolotl-logo.svg';
-
-/**
- * Path to the GitHub attribution SVG (footer GitHub link).
- */
-export const GIT_LOGO = '/axolotl-git.svg';
 
 /**
  * The GitHub org / repo that holds data/index.json.
