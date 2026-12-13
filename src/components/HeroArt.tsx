@@ -1,52 +1,47 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 /**
- * Decorative field of short coloured strokes for the home hero. They radiate from one point on the right
- * and a slow ripple travels outward through them, like a wave. Purely visual (aria-hidden).
+ * Decorative "plugin network" for the home hero: small dots drift slowly and draw a thin line to any dot
+ * that comes close, so the picture keeps re-wiring itself. Purely visual (aria-hidden).
  *
  * It is built to be cheap:
- *  - ~30 fps, not 60, and not one draw call per stroke: strokes are grouped by colour / opacity / width
- *    and drawn as ~40 paths per frame;
- *  - positions and the "is this stroke too close to the text?" test are worked out once, on resize;
+ *  - ~30 fps, not 60, and not one draw call per dot or line: they are grouped by colour / opacity and
+ *    drawn as a few dozen paths per frame;
+ *  - the "is this too close to the text?" mask is recomputed once per layout change, not per frame;
  *  - nothing runs while the hero is scrolled out of view or the tab is hidden;
  *  - if a frame ever takes too long (slow device) it stops animating and keeps a still picture;
  *  - no pointer tracking.
  *
- * It is always animated while it is on screen. That is a product decision (the owner wants the wave
+ * It is always animated while it is on screen. That is a product decision (the owner wants the motion
  * always active, with no pause button and no special case for `prefers-reduced-motion`). Note this is
  * contrary to WCAG 2.2.2 (level A: auto-playing motion longer than 5 s needs a pause control) and to the
  * spirit of `prefers-reduced-motion`; if that decision is ever revisited, the clean fix is a pause
  * button plus honouring the system setting by default.
  *
- * Positions come from a seeded generator, so the picture is identical on every visit and in screenshots.
+ * Start positions and speeds come from a seeded generator, so the first frame is identical on every visit.
  *
  * `data-state` on the canvas is for tests and debugging:
- *   running  the wave is playing
- *   paused   not playing right now because nobody can see it (hero scrolled offscreen, or tab hidden)
+ *   running  the network is moving
+ *   paused   not moving right now because nobody can see it (hero scrolled offscreen, or tab hidden)
  *   idle     gave up on a slow device and kept a still picture
  */
 
-interface Particle {
-  rn: number; // 0..1 distance from the centre of the burst (in units of the burst radius)
-  cos: number; // direction from the centre; the stroke also points this way
-  sin: number;
-  theta: number;
-  len: number;
-  thick: boolean;
+interface Node {
+  x: number; // px, inside the canvas
+  y: number;
+  vx: number; // px per second
+  vy: number;
+  r: number; // dot radius
   color: number; // index into the palette
-  alpha: number;
-  delay: number; // ms before this stroke's entrance starts (inner ones first: "liftoff")
 }
 
 const SEED = 20261214;
-const ENTRANCE_MS = 900;
-const MAX_DELAY_MS = 580;
+const ENTRANCE_MS = 1400;
 const FRAME_MS = 1000 / 30;
 
-const WAVELENGTH = 240; // px between ripple crests
-const PERIOD_MS = 7500; // time for a crest to travel one wavelength
-const AMPLITUDE = 6; // px a stroke slides along its own direction at a crest
-const ALPHA_LEVELS = 4; // opacity is quantised so strokes can be batched
+const LINK = 112; // px: dots closer than this are connected
+const SPEED = 9; // px per second, typical
+const ALPHA_LEVELS = 4; // opacity is quantised so lines can be batched
 const SLOW_FRAME_MS = 11; // average draw time above this: give up animating on this device
 
 function mulberry32(seed: number) {
@@ -58,25 +53,6 @@ function mulberry32(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-function makeParticles(count: number): Particle[] {
-  const rand = mulberry32(SEED);
-  return Array.from({ length: count }, () => {
-    const rn = 0.14 + 0.86 * Math.pow(rand(), 0.9); // an empty ring in the middle, then a burst
-    const theta = rand() * Math.PI * 2;
-    return {
-      rn,
-      theta,
-      cos: Math.cos(theta),
-      sin: Math.sin(theta),
-      len: 4 + rn * 11 * (0.65 + rand() * 0.7), // longer toward the edge, so the radial pattern reads
-      thick: rand() > 0.55,
-      color: Math.floor(rand() * 5),
-      alpha: 0.6 + rand() * 0.4,
-      delay: rn * (MAX_DELAY_MS - 160) + rand() * 160,
-    };
-  });
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -96,7 +72,7 @@ function readPalette(): string[] {
 }
 
 interface HeroArtProps {
-  /** The text block. Strokes fade out around it so they never sit under the words. */
+  /** The text block. Dots and lines fade out around it so they never sit under the words. */
   avoid: RefObject<HTMLElement>;
   className?: string;
 }
@@ -112,20 +88,17 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let particles: Particle[] = [];
-    let baseX = new Float32Array(0);
-    let baseY = new Float32Array(0);
-    let dist = new Float32Array(0);
-    let visible = new Float32Array(0); // 0 near the text, 1 away from it
-    let layout = { cx: 0.74, cy: 0.5, rx: 0.46, ry: 0.66 };
+    let nodes: Node[] = [];
+    let visible = new Float32Array(0); // per dot: 0 near the text, 1 away from it (recomputed when dots move)
+    let textRect: { left: number; top: number; right: number; bottom: number } | null = null;
     let palette = readPalette();
 
     let inView = true;
     let raf = 0;
     let lastDraw = 0;
-    let start = performance.now();
+    let lastStep = 0;
+    const start = performance.now();
     let clock = 0; // time of the last drawn frame; redraws while not playing reuse it so the picture doesn't jump
-    let entranceDone = false;
     let frames = 0;
     let cost = 0; // moving average of the time spent drawing one frame, in ms
     let gaveUp = false;
@@ -134,50 +107,82 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       canvas.dataset.state = state;
     };
 
+    function makeNodes(count: number): Node[] {
+      const rand = mulberry32(SEED);
+      return Array.from({ length: count }, () => {
+        const angle = rand() * Math.PI * 2;
+        const speed = SPEED * (0.5 + rand());
+        return {
+          x: rand() * width,
+          y: rand() * height,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 1.5 + rand() * 1.9,
+          color: Math.floor(rand() * 5),
+        };
+      });
+    }
+
+    function updateVisibility() {
+      if (visible.length !== nodes.length) visible = new Float32Array(nodes.length);
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (!textRect) {
+          visible[i] = 1;
+          continue;
+        }
+        const dx = Math.max(textRect.left - n.x, 0, n.x - textRect.right);
+        const dy = Math.max(textRect.top - n.y, 0, n.y - textRect.bottom);
+        visible[i] = smoothstep(0, 70, Math.hypot(dx, dy)); // 0 inside the text block, 1 about 70px away
+      }
+    }
+
     function measure() {
       const box = canvas!.getBoundingClientRect();
+      const oldW = width;
+      const oldH = height;
       width = box.width;
       height = box.height;
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas!.width = Math.round(width * dpr);
       canvas!.height = Math.round(height * dpr);
 
-      // Wide screens: the text sits on the left, so the burst goes on the right. Narrow screens: the text
-      // fills the width, so the burst moves below it instead of hiding behind it.
-      layout = width < 640 ? { cx: 0.5, cy: 0.86, rx: 0.5, ry: 0.2 } : { cx: 0.74, cy: 0.5, rx: 0.46, ry: 0.66 };
-
-      const count = clamp(Math.round((width * height) / (width < 640 ? 1500 : 1900)), 110, 520);
-      if (particles.length !== count) particles = makeParticles(count);
+      const count = clamp(Math.round((width * height) / (width < 640 ? 4200 : 5200)), 36, 120);
+      if (nodes.length !== count) {
+        nodes = makeNodes(count);
+      } else if (oldW > 0 && oldH > 0) {
+        // Same dots, new size: keep each one at the same relative place.
+        for (const n of nodes) {
+          n.x = (n.x / oldW) * width;
+          n.y = (n.y / oldH) * height;
+        }
+      }
 
       const el = avoid.current;
       const pad = 22;
-      const rect = el
-        ? (() => {
-            const r = el.getBoundingClientRect();
-            return { left: r.left - box.left - pad, top: r.top - box.top - pad, right: r.right - box.left + pad, bottom: r.bottom - box.top + pad };
-          })()
-        : null;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        textRect = { left: r.left - box.left - pad, top: r.top - box.top - pad, right: r.right - box.left + pad, bottom: r.bottom - box.top + pad };
+      } else {
+        textRect = null;
+      }
+      updateVisibility();
+    }
 
-      baseX = new Float32Array(count);
-      baseY = new Float32Array(count);
-      dist = new Float32Array(count);
-      visible = new Float32Array(count);
-      const cx = layout.cx * width;
-      const cy = layout.cy * height;
-      particles.forEach((p, i) => {
-        const x = cx + p.rn * layout.rx * width * p.cos;
-        const y = cy + p.rn * layout.ry * height * p.sin;
-        baseX[i] = x;
-        baseY[i] = y;
-        dist[i] = Math.hypot(x - cx, y - cy);
-        if (!rect) {
-          visible[i] = 1;
-        } else {
-          const dx = Math.max(rect.left - x, 0, x - rect.right);
-          const dy = Math.max(rect.top - y, 0, y - rect.bottom);
-          visible[i] = smoothstep(0, 60, Math.hypot(dx, dy)); // 0 inside the text block, 1 about 60px away
-        }
-      });
+    /** Moves every dot by the time since the last step (capped, so a background tab doesn't teleport them). */
+    function step(now: number) {
+      const dt = lastStep ? Math.min(0.1, (now - lastStep) / 1000) : 0;
+      lastStep = now;
+      if (dt === 0) return;
+      for (const n of nodes) {
+        n.x += n.vx * dt;
+        n.y += n.vy * dt;
+        if (n.x < 0) { n.x = 0; n.vx = Math.abs(n.vx); }
+        else if (n.x > width) { n.x = width; n.vx = -Math.abs(n.vx); }
+        if (n.y < 0) { n.y = 0; n.vy = Math.abs(n.vy); }
+        else if (n.y > height) { n.y = height; n.vy = -Math.abs(n.vy); }
+      }
+      updateVisibility();
     }
 
     function render(now: number) {
@@ -185,49 +190,62 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       ctx!.clearRect(0, 0, width, height);
       ctx!.lineCap = 'round';
 
-      // colour × opacity level × thickness  ->  one path each
-      const paths = new Map<number, Path2D>();
-      const phaseTime = (now / PERIOD_MS) * Math.PI * 2;
+      const intro = easeOutCubic(clamp((now - start) / ENTRANCE_MS, 0, 1));
+      if (intro <= 0) return;
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        const vis = visible[i];
-        if (vis <= 0.02) continue;
+      // colour × opacity level -> one path each (lines and dots kept apart)
+      const lines = new Map<number, Path2D>();
+      const dots = new Map<number, Path2D>();
+      const count = nodes.length;
 
-        const e = entranceDone ? 1 : easeOutCubic(clamp((now - start - p.delay) / ENTRANCE_MS, 0, 1));
-        if (e <= 0) continue;
+      for (let i = 0; i < count; i++) {
+        const a = nodes[i];
+        const va = visible[i];
+        if (va <= 0.02) continue;
+        for (let j = i + 1; j < count; j++) {
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          if (dx > LINK || dx < -LINK) continue;
+          const dy = a.y - b.y;
+          if (dy > LINK || dy < -LINK) continue;
+          const d = Math.hypot(dx, dy);
+          if (d >= LINK) continue;
+          const strength = (1 - d / LINK) * 0.7 * Math.min(va, visible[j]) * intro;
+          if (strength < 0.05) continue;
+          const level = Math.min(ALPHA_LEVELS - 1, Math.floor(strength * ALPHA_LEVELS * 1.4));
+          const key = a.color * ALPHA_LEVELS + level;
+          let path = lines.get(key);
+          if (!path) {
+            path = new Path2D();
+            lines.set(key, path);
+          }
+          path.moveTo(a.x, a.y);
+          path.lineTo(b.x, b.y);
+        }
 
-        // The ripple: a sine of (distance from the centre - time), so crests move outward.
-        const wave = Math.sin((dist[i] / WAVELENGTH) * Math.PI * 2 - phaseTime);
-        const back = (1 - e) * (26 + 54 * p.rn); // entrance: start nearer the centre and move out
-        const slide = AMPLITUDE * wave - back;
-        const x = baseX[i] + p.cos * slide;
-        const y = baseY[i] + p.sin * slide;
-        if (x < -12 || y < -12 || x > width + 12 || y > height + 12) continue;
-
-        const strength = p.alpha * e * vis * (0.68 + 0.32 * (0.5 + 0.5 * wave)); // crests are a bit stronger
-        if (strength < 0.04) continue;
+        const strength = 0.95 * va * intro;
+        if (strength < 0.05) continue;
         const level = Math.min(ALPHA_LEVELS - 1, Math.floor(strength * ALPHA_LEVELS));
-        const key = (p.color * ALPHA_LEVELS + level) * 2 + (p.thick ? 1 : 0);
-
-        let path = paths.get(key);
+        const key = a.color * ALPHA_LEVELS + level;
+        let path = dots.get(key);
         if (!path) {
           path = new Path2D();
-          paths.set(key, path);
+          dots.set(key, path);
         }
-        path.moveTo(x, y);
-        path.lineTo(x + p.cos * p.len, y + p.sin * p.len);
+        path.moveTo(a.x + a.r, a.y);
+        path.arc(a.x, a.y, a.r, 0, Math.PI * 2);
       }
 
-      for (const [key, path] of paths) {
-        const thick = key & 1;
-        const rest = key >> 1;
-        const level = rest % ALPHA_LEVELS;
-        const color = Math.floor(rest / ALPHA_LEVELS);
-        ctx!.globalAlpha = (level + 0.7) / ALPHA_LEVELS;
-        ctx!.strokeStyle = palette[color];
-        ctx!.lineWidth = thick ? 2.3 : 1.6;
+      ctx!.lineWidth = 1.1;
+      for (const [key, path] of lines) {
+        ctx!.globalAlpha = ((key % ALPHA_LEVELS) + 0.6) / (ALPHA_LEVELS + 0.4);
+        ctx!.strokeStyle = palette[Math.floor(key / ALPHA_LEVELS)];
         ctx!.stroke(path);
+      }
+      for (const [key, path] of dots) {
+        ctx!.globalAlpha = ((key % ALPHA_LEVELS) + 0.8) / ALPHA_LEVELS;
+        ctx!.fillStyle = palette[Math.floor(key / ALPHA_LEVELS)];
+        ctx!.fill(path);
       }
       ctx!.globalAlpha = 1;
     }
@@ -237,9 +255,9 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       if (now - lastDraw < FRAME_MS - 1) return; // ~30 fps
       lastDraw = now;
       clock = now;
-      if (!entranceDone && now - start > ENTRANCE_MS + MAX_DELAY_MS + 60) entranceDone = true;
 
       const t0 = performance.now();
+      step(now);
       render(now);
       cost = frames === 0 ? performance.now() - t0 : cost * 0.9 + (performance.now() - t0) * 0.1;
       frames++;
@@ -249,7 +267,6 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       // Too slow for this device: keep the current picture and stop spending its battery.
       if (frames > 45 && cost > SLOW_FRAME_MS) {
         gaveUp = true;
-        entranceDone = true;
         sync();
       }
     }
@@ -261,6 +278,7 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       if (shouldRun) {
         if (!raf) {
           lastDraw = 0;
+          lastStep = 0; // don't let the time spent paused count as movement
           raf = requestAnimationFrame(frame);
         }
         setState('running');
@@ -270,13 +288,13 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
         cancelAnimationFrame(raf);
         raf = 0;
       }
-      render(clock);
+      render(Math.max(clock, start + ENTRANCE_MS)); // a held picture is always fully faded in
       setState(gaveUp ? 'idle' : 'paused');
     }
 
     function redraw() {
       measure();
-      render(clock);
+      render(raf ? clock : Math.max(clock, start + ENTRANCE_MS));
     }
 
     measure();
@@ -291,7 +309,7 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
 
     const themeObserver = new MutationObserver(() => {
       palette = readPalette();
-      render(clock);
+      render(raf ? clock : Math.max(clock, start + ENTRANCE_MS));
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
