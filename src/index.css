@@ -293,21 +293,21 @@
   }
 }
 
-/* Below lg the text block spans most of the width. Dots would sit behind the words (they measurably cut
-   the contrast of the paragraph), so only the soft glow stays, lighter, and the fade starts lower so the
-   burst that HeroArt draws under the text remains visible. */
+/* Below lg the text block spans most of the width, and there is no "stage" for the art: it is a plain
+   wallpaper behind everything. Dots would sit behind the words (they measurably cut the contrast of the
+   paragraph), so the dot grid is hidden and the glow is two soft, even washes instead of one spot. */
 @media (max-width: 1023px) {
   .hero-wallpaper {
-    -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent);
-    mask-image: linear-gradient(to bottom, #000 84%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent);
+    mask-image: linear-gradient(to bottom, #000 88%, transparent);
   }
   .hero-wallpaper::after {
     display: none;
   }
   .hero-wallpaper::before {
     background:
-      radial-gradient(60% 40% at 88% 4%, rgb(var(--art-1) / calc(var(--art-glow) * 0.8)) 0%, transparent 70%),
-      radial-gradient(70% 36% at 50% 100%, rgb(var(--art-2) / calc(var(--art-glow) * 1.1)) 0%, transparent 72%);
+      radial-gradient(70% 50% at 100% 0%, rgb(var(--art-1) / calc(var(--art-glow) * 0.8)) 0%, transparent 72%),
+      radial-gradient(70% 50% at 0% 100%, rgb(var(--art-2) / calc(var(--art-glow) * 0.8)) 0%, transparent 72%);
   }
 }
 

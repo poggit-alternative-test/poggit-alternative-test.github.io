@@ -39,6 +39,7 @@ const SEED = 20261214;
 const ENTRANCE_MS = 1400;
 const FRAME_MS = 1000 / 30;
 
+const FAINT = 100; // added to a batch key for the parts that sit behind the text
 const LINK = 112; // px: dots closer than this are connected
 const SPEED = 9; // px per second, typical
 const ALPHA_LEVELS = 4; // opacity is quantised so lines can be batched
@@ -91,6 +92,9 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
     let nodes: Node[] = [];
     let visible = new Float32Array(0); // per dot: 0 near the text, 1 away from it (recomputed when dots move)
     let textRect: { left: number; top: number; right: number; bottom: number } | null = null;
+    let fade = 70; // px over which dots fade in around the text block
+    let floor = 0; // lowest visibility (see updateVisibility)
+    let bounds = { top: 0, bottom: 0 }; // vertical range the dots roam in: the whole hero
     let palette = readPalette();
 
     let inView = true;
@@ -114,7 +118,7 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
         const speed = SPEED * (0.5 + rand());
         return {
           x: rand() * width,
-          y: rand() * height,
+          y: bounds.top + rand() * (bounds.bottom - bounds.top),
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           r: 1.5 + rand() * 1.9,
@@ -123,18 +127,17 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       });
     }
 
+    /** `floor` inside the text block (0 on wide screens), 1 `fade` px away from it. */
+    function visibilityAt(x: number, y: number) {
+      if (!textRect) return 1;
+      const dx = Math.max(textRect.left - x, 0, x - textRect.right);
+      const dy = Math.max(textRect.top - y, 0, y - textRect.bottom);
+      return floor + (1 - floor) * smoothstep(0, fade, Math.hypot(dx, dy));
+    }
+
     function updateVisibility() {
       if (visible.length !== nodes.length) visible = new Float32Array(nodes.length);
-      for (let i = 0; i < nodes.length; i++) {
-        const n = nodes[i];
-        if (!textRect) {
-          visible[i] = 1;
-          continue;
-        }
-        const dx = Math.max(textRect.left - n.x, 0, n.x - textRect.right);
-        const dy = Math.max(textRect.top - n.y, 0, n.y - textRect.bottom);
-        visible[i] = smoothstep(0, 70, Math.hypot(dx, dy)); // 0 inside the text block, 1 about 70px away
-      }
+      for (let i = 0; i < nodes.length; i++) visible[i] = visibilityAt(nodes[i].x, nodes[i].y);
     }
 
     function measure() {
@@ -147,24 +150,32 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       canvas!.width = Math.round(width * dpr);
       canvas!.height = Math.round(height * dpr);
 
-      const count = clamp(Math.round((width * height) / (width < 640 ? 4200 : 5200)), 36, 120);
-      if (nodes.length !== count) {
-        nodes = makeNodes(count);
-      } else if (oldW > 0 && oldH > 0) {
-        // Same dots, new size: keep each one at the same relative place.
-        for (const n of nodes) {
-          n.x = (n.x / oldW) * width;
-          n.y = (n.y / oldH) * height;
-        }
-      }
-
+      const narrow = width < 640;
       const el = avoid.current;
-      const pad = 22;
+      const pad = narrow ? 8 : 22;
+      fade = narrow ? 26 : 70;
       if (el) {
         const r = el.getBoundingClientRect();
         textRect = { left: r.left - box.left - pad, top: r.top - box.top - pad, right: r.right - box.left + pad, bottom: r.bottom - box.top + pad };
       } else {
         textRect = null;
+      }
+
+      const oldBounds = bounds;
+      bounds = { top: 0, bottom: height };
+      floor = narrow ? 0.14 : 0; // narrow: the text covers most of the hero, so behind it the network stays but very faint
+
+      const area = width * height;
+      const count = clamp(Math.round(area / (narrow ? 3300 : 5200)), 36, 120);
+      if (nodes.length !== count) {
+        nodes = makeNodes(count);
+      } else if (oldW > 0 && oldH > 0) {
+        // Same dots, new size: keep each one at the same relative place.
+        const oldSpan = Math.max(1, oldBounds.bottom - oldBounds.top);
+        for (const n of nodes) {
+          n.x = (n.x / oldW) * width;
+          n.y = bounds.top + ((n.y - oldBounds.top) / oldSpan) * (bounds.bottom - bounds.top);
+        }
       }
       updateVisibility();
     }
@@ -179,8 +190,8 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
         n.y += n.vy * dt;
         if (n.x < 0) { n.x = 0; n.vx = Math.abs(n.vx); }
         else if (n.x > width) { n.x = width; n.vx = -Math.abs(n.vx); }
-        if (n.y < 0) { n.y = 0; n.vy = Math.abs(n.vy); }
-        else if (n.y > height) { n.y = height; n.vy = -Math.abs(n.vy); }
+        if (n.y < bounds.top) { n.y = bounds.top; n.vy = Math.abs(n.vy); }
+        else if (n.y > bounds.bottom) { n.y = bounds.bottom; n.vy = -Math.abs(n.vy); }
       }
       updateVisibility();
     }
@@ -210,10 +221,12 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
           if (dy > LINK || dy < -LINK) continue;
           const d = Math.hypot(dx, dy);
           if (d >= LINK) continue;
-          const strength = (1 - d / LINK) * 0.7 * Math.min(va, visible[j]) * intro;
+          // A line can cross the text even when both of its dots are clear of it, so check its middle too.
+          const vis = Math.min(va, visible[j], visibilityAt((a.x + b.x) / 2, (a.y + b.y) / 2));
+          const strength = (1 - d / LINK) * 0.7 * vis * intro;
           if (strength < 0.05) continue;
           const level = Math.min(ALPHA_LEVELS - 1, Math.floor(strength * ALPHA_LEVELS * 1.4));
-          const key = a.color * ALPHA_LEVELS + level;
+          const key = a.color * ALPHA_LEVELS + level + (floor > 0 && vis < 0.5 ? FAINT : 0);
           let path = lines.get(key);
           if (!path) {
             path = new Path2D();
@@ -226,7 +239,7 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
         const strength = 0.95 * va * intro;
         if (strength < 0.05) continue;
         const level = Math.min(ALPHA_LEVELS - 1, Math.floor(strength * ALPHA_LEVELS));
-        const key = a.color * ALPHA_LEVELS + level;
+        const key = a.color * ALPHA_LEVELS + level + (floor > 0 && va < 0.5 ? FAINT : 0);
         let path = dots.get(key);
         if (!path) {
           path = new Path2D();
@@ -237,14 +250,20 @@ export function HeroArt({ avoid, className }: HeroArtProps) {
       }
 
       ctx!.lineWidth = 1.1;
+      // Keys at or above FAINT are the parts behind the text (narrow screens): one flat, very low opacity,
+      // so the words keep their contrast.
       for (const [key, path] of lines) {
-        ctx!.globalAlpha = ((key % ALPHA_LEVELS) + 0.6) / (ALPHA_LEVELS + 0.4);
-        ctx!.strokeStyle = palette[Math.floor(key / ALPHA_LEVELS)];
+        const faint = key >= FAINT;
+        const k = faint ? key - FAINT : key;
+        ctx!.globalAlpha = faint ? 0.03 * intro : ((k % ALPHA_LEVELS) + 0.6) / (ALPHA_LEVELS + 0.4);
+        ctx!.strokeStyle = palette[Math.floor(k / ALPHA_LEVELS)];
         ctx!.stroke(path);
       }
       for (const [key, path] of dots) {
-        ctx!.globalAlpha = ((key % ALPHA_LEVELS) + 0.8) / ALPHA_LEVELS;
-        ctx!.fillStyle = palette[Math.floor(key / ALPHA_LEVELS)];
+        const faint = key >= FAINT;
+        const k = faint ? key - FAINT : key;
+        ctx!.globalAlpha = faint ? 0.045 * intro : ((k % ALPHA_LEVELS) + 0.8) / ALPHA_LEVELS;
+        ctx!.fillStyle = palette[Math.floor(k / ALPHA_LEVELS)];
         ctx!.fill(path);
       }
       ctx!.globalAlpha = 1;

@@ -61,7 +61,7 @@ export function HomePage() {
         <div className="hero-wallpaper" aria-hidden="true">
           <HeroArt avoid={heroText} />
         </div>
-        <div className="mx-auto flex max-w-6xl items-center px-4 pb-48 pt-14 sm:min-h-[31rem] sm:px-6 sm:py-20 lg:py-24">
+        <div className="mx-auto flex max-w-6xl items-center px-4 py-12 sm:min-h-[31rem] sm:px-6 sm:py-20 lg:py-24">
       <header ref={heroText} className="w-full max-w-2xl">
         <h1 className="text-4xl font-semibold tracking-tight text-foreground">PocketMine-MP plugins</h1>
         <p className="mt-3 text-base leading-7 text-muted-foreground">
