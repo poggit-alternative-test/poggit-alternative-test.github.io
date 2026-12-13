@@ -169,5 +169,3 @@ export const ALL_CATEGORIES: PluginCategory[] = [
   'tools',
   'misc',
 ];
-
-/** Canonical type — see src/lib/auth.ts */

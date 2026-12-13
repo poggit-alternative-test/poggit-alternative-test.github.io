@@ -209,20 +209,6 @@ export function Pagination({
           <ChevronsRight size={16} />
         </button>
       </div>
-
-      {/* Items per page selector */}
-      <ItemsPerPageSelector />
     </div>
   );
-}
-
-// Small component for selecting items per page
-interface ItemsPerPageSelectorProps {
-  // Could be extended to accept props for controlled items per page
-}
-
-function ItemsPerPageSelector() {
-  // Placeholder for future items-per-page selector
-  // Currently hardcoded to constant
-  return null;
 }

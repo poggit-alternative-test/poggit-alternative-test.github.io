@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '../types/plugin';
 import { CATEGORY_LABELS } from '../types/plugin';
