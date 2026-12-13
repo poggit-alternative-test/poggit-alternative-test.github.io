@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Button, Card, Input, Select } from '@/components/ui';
-import { PluginRow } from '@/components/PluginRow';
+import { PluginRowList, PluginRowSkeletonList } from '@/components/PluginRow';
 import { Pagination } from '@/components/Pagination';
 import { useRegistry } from '@/hooks/useRegistry';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { ALL_CATEGORIES, CATEGORY_LABELS, type PluginCategory, type PluginEntry } from '@/types/plugin';
 import { CONTRIBUTING_URL, PLUGINS_PER_PAGE } from '@/lib/constants';
 
@@ -36,26 +37,11 @@ function matches(plugin: PluginEntry, query: string): boolean {
   );
 }
 
-function RowSkeleton() {
-  return (
-    <li className="flex items-start gap-4 px-4 py-3.5" aria-hidden="true">
-      <div className="mt-0.5 h-10 w-10 shrink-0 animate-pulse rounded-lg bg-muted" />
-      <div className="flex-1 space-y-2">
-        <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-        <div className="h-3.5 w-full max-w-md animate-pulse rounded bg-muted" />
-        <div className="h-3 w-56 animate-pulse rounded bg-muted" />
-      </div>
-    </li>
-  );
-}
-
 export function SearchPage() {
   const { plugins, loading, error } = useRegistry();
   const [params, setParams] = useSearchParams();
 
-  useEffect(() => {
-    document.title = 'Plugins - Axolotl Plugin Registry';
-  }, []);
+  usePageTitle('Plugins');
 
   // The URL is the single source of truth: filters survive reloads, are shareable,
   // and the browser Back button steps through them.
@@ -161,18 +147,7 @@ export function SearchPage() {
         </div>
       )}
 
-      {loading && (
-        <div aria-busy="true">
-          <span className="sr-only" role="status">
-            Loading plugins
-          </span>
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-            {Array.from({ length: 6 }, (_, i) => (
-              <RowSkeleton key={i} />
-            ))}
-          </ul>
-        </div>
-      )}
+      {loading && <PluginRowSkeletonList count={6} />}
 
       {!loading && error && (
         <Card role="alert" padding="lg">
@@ -220,11 +195,7 @@ export function SearchPage() {
 
       {!loading && !error && results.length > 0 && (
         <>
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-            {pageItems.map((plugin) => (
-              <PluginRow key={plugin.id} plugin={plugin} />
-            ))}
-          </ul>
+          <PluginRowList plugins={pageItems} />
           <Pagination
             currentPage={page}
             totalPages={totalPages}

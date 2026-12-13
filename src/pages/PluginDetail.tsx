@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ArrowLeft, Download, ExternalLink, Star } from 'lucide-react';
@@ -7,6 +7,7 @@ import { PluginIcon } from '@/components/PluginIcon';
 import { ReadmeView } from '@/components/ReadmeView';
 import { useRegistry } from '@/hooks/useRegistry';
 import { useReadme } from '@/hooks/useReadme';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { CATEGORY_LABELS } from '@/types/plugin';
 import { formatDate } from '@/lib/format';
 import { safeHttpsUrl } from '@/lib/readme';
@@ -75,9 +76,7 @@ export function PluginDetail() {
   const plugin = plugins.find((p) => p.id === id);
   const { readme, loading: readmeLoading, error: readmeError } = useReadme(plugin?.id);
 
-  useEffect(() => {
-    document.title = plugin ? `${plugin.name} - Axolotl Plugin Registry` : 'Plugin - Axolotl Plugin Registry';
-  }, [plugin]);
+  usePageTitle(plugin ? plugin.name : 'Plugin');
 
   if (loading) return <DetailSkeleton />;
 

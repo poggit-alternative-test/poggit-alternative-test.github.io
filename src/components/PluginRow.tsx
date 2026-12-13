@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '@/types/plugin';
 import { CATEGORY_LABELS } from '@/types/plugin';
-import { formatAuthors } from '@/lib/format';
+import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
 
@@ -34,7 +34,9 @@ export function PluginRow({ plugin }: { plugin: PluginEntry }) {
           </div>
 
           {plugin.description && (
-            <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1">{plugin.description}</p>
+            <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground sm:line-clamp-1">
+              {stripMarkdown(plugin.description)}
+            </p>
           )}
 
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -67,5 +69,41 @@ export function PluginRow({ plugin }: { plugin: PluginEntry }) {
         </div>
       </Link>
     </li>
+  );
+}
+
+const listClass = 'divide-y divide-border overflow-hidden rounded-lg border border-border bg-card';
+
+/** The bordered, divided list that holds PluginRow items. */
+export function PluginRowList({ plugins }: { plugins: PluginEntry[] }) {
+  return (
+    <ul className={listClass}>
+      {plugins.map((plugin) => (
+        <PluginRow key={plugin.id} plugin={plugin} />
+      ))}
+    </ul>
+  );
+}
+
+/** Placeholder rows shown while the registry index loads. */
+export function PluginRowSkeletonList({ count = 5 }: { count?: number }) {
+  return (
+    <div aria-busy="true">
+      <span className="sr-only" role="status">
+        Loading plugins
+      </span>
+      <ul className={listClass} aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+          <li key={i} className="flex items-start gap-4 px-4 py-3.5">
+            <div className="mt-0.5 h-10 w-10 shrink-0 animate-pulse rounded-lg bg-muted" />
+            <div className="flex-1 space-y-2">
+              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-3.5 w-full max-w-md animate-pulse rounded bg-muted" />
+              <div className="h-3 w-56 animate-pulse rounded bg-muted" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
