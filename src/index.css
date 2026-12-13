@@ -2,6 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================
+   DESIGN TOKENS (Catppuccin Latte / Mocha + brand blue)
+
+   RGB triplets so Tailwind can apply opacity (`bg-primary/10`).
+   Mapped to utility names in tailwind.config.js. Every text pairing used
+   by the components was checked for WCAG AA (>= 4.5:1) on both
+   `background` and `card`.
+
+   Brand blue (#084DE6) is a FILL colour: white text on it is 6.5:1 in both
+   themes, but as text on the dark background it is only 2.5:1, so `link`
+   flips to Catppuccin blue there.
+   ============================================ */
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: 239 241 245;       /* latte base    #eff1f5 */
+    --foreground: 76 79 105;         /* latte text    #4c4f69 */
+    --card: 230 233 239;             /* latte mantle  #e6e9ef */
+    --muted: 220 224 232;            /* latte crust   #dce0e8 */
+    --muted-foreground: 92 95 119;   /* latte subtext1 #5c5f77 */
+    --border: 204 208 218;           /* latte surface0 #ccd0da */
+    --ring: 8 77 230;
+    --primary: 8 77 230;             /* brand         #084DE6 */
+    --primary-foreground: 255 255 255;
+    --link: 8 77 230;
+    --success: 64 160 43;            /* tint base     #40a02b */
+    --success-fg: 29 98 16;          /* text          #1d6210 */
+    --warning: 223 142 29;           /* tint base     #df8e1d */
+    --warning-fg: 138 83 0;          /* text          #8a5300 */
+    --danger: 210 15 57;             /* fill          #d20f39 */
+    --danger-fg: 176 12 48;          /* text          #b00c30 */
+    --danger-foreground: 255 255 255;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: 30 30 46;          /* mocha base    #1e1e2e */
+    --foreground: 205 214 244;       /* mocha text    #cdd6f4 */
+    --card: 24 24 37;                /* mocha mantle  #181825 */
+    --muted: 49 50 68;               /* mocha surface0 #313244 */
+    --muted-foreground: 166 173 200; /* mocha subtext0 #a6adc8 */
+    --border: 49 50 68;              /* mocha surface0 #313244 */
+    --ring: 137 180 250;
+    --primary: 8 77 230;
+    --primary-foreground: 255 255 255;
+    --link: 137 180 250;             /* mocha blue    #89b4fa */
+    --success: 166 227 161;          /* mocha green   #a6e3a1 */
+    --success-fg: 166 227 161;
+    --warning: 249 226 175;          /* mocha yellow  #f9e2af */
+    --warning-fg: 249 226 175;
+    --danger: 243 139 168;           /* mocha red     #f38ba8 */
+    --danger-fg: 243 139 168;
+    --danger-foreground: 30 30 46;
+  }
+
+  /* Visible keyboard focus everywhere; mouse clicks don't show it. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(var(--primary) / 0.25);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
 @layer base {
   :root {
     /* Light theme - soft */
@@ -64,11 +141,7 @@
   }
 
   body {
-    @apply antialiased bg-[var(--color-bg)] text-[var(--color-text-primary)];
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--surface);
-    color: var(--text);
-    transition: background 0.4s ease, color 0.4s ease;
+    @apply antialiased bg-background text-foreground font-sans;
   }
 }
 
