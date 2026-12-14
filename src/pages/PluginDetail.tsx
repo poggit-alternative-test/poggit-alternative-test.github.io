@@ -10,6 +10,7 @@ import { useReadme } from '@/hooks/useReadme';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { categoriesOf } from '@/lib/taxonomy';
+import { matchesPluginSlug, repoPathOf } from '@/lib/repo';
 import { formatDate } from '@/lib/format';
 import { safeHttpsUrl } from '@/lib/readme';
 import { effectiveTier, unavailableMessage, verificationDetail } from '@/lib/verification';
@@ -80,8 +81,9 @@ export function PluginDetail() {
   const { plugins, loading, error } = useRegistry();
   const taxonomy = useTaxonomy();
   const id = decodeSlug(slug);
-  const plugin = plugins.find((p) => p.id === id);
-  const { readme, loading: readmeLoading, error: readmeError } = useReadme(plugin?.id);
+  // /plugins/<slug>: the slug is the plugin's id, or the name its repository has now (it may have been renamed).
+  const plugin = plugins.find((p) => p.id === id) ?? plugins.find((p) => matchesPluginSlug(p, id));
+  const { readme, loading: readmeLoading, error: readmeError } = useReadme(plugin);
 
   usePageTitle(plugin ? plugin.name : 'Plugin');
 
@@ -121,8 +123,10 @@ export function PluginDetail() {
   const categoryIds = categoriesOf(plugin);
   const subcategoryIds = plugin.subcategories ?? [];
   const currentTag = plugin.tag || plugin.version;
-  const releasesUrl = `https://github.com/${plugin.id}/releases`;
-  const repoUrl = safeHttpsUrl(plugin.repo_url, `https://github.com/${plugin.id}`);
+  // Every GitHub link comes from the repository's CURRENT name (repo_url), never from the id.
+  const repoPath = repoPathOf(plugin);
+  const releasesUrl = `https://github.com/${repoPath}/releases`;
+  const repoUrl = safeHttpsUrl(plugin.repo_url, `https://github.com/${repoPath}`);
   const downloadUrl = safeHttpsUrl(plugin.download_url, `${releasesUrl}/latest`);
   const downloads = plugin.download_count ?? 0;
   const allVersionsTotal = plugin.download_total;
@@ -195,12 +199,10 @@ export function PluginDetail() {
               </>
             )}
 
-            {plugin.build_tier && (
-              <div className="mt-4 space-y-1.5 border-t border-border pt-4">
-                <StatusBadge status={effectiveTier(plugin)} />
-                <p className="text-xs leading-5 text-muted-foreground">{verificationDetail(plugin)}</p>
-              </div>
-            )}
+            <div className="mt-4 space-y-1.5 border-t border-border pt-4">
+              <StatusBadge status={effectiveTier(plugin)} />
+              <p className="text-xs leading-5 text-muted-foreground">{verificationDetail(plugin)}</p>
+            </div>
 
             <dl className="mt-4 divide-y divide-border border-t border-border">
               <Fact label="Version">
@@ -319,7 +321,7 @@ export function PluginDetail() {
 
           {!readmeLoading && readme && (
             <div className="rounded-lg border border-border bg-card p-5 sm:p-8">
-              <ReadmeView source={readme} repoId={plugin.id} />
+              <ReadmeView source={readme} repoId={repoPath} />
             </div>
           )}
 

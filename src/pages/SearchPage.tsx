@@ -10,6 +10,7 @@ import { useRegistry } from '@/hooks/useRegistry';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { hasAllSubcategories, inCategory } from '@/lib/taxonomy';
+import { repoPathOf } from '@/lib/repo';
 import type { PluginEntry } from '@/types/plugin';
 import { CONTRIBUTING_URL, PLUGINS_PER_PAGE } from '@/lib/constants';
 
@@ -35,6 +36,7 @@ function matches(plugin: PluginEntry, query: string): boolean {
   return (
     plugin.name.toLowerCase().includes(q) ||
     plugin.id.toLowerCase().includes(q) ||
+    repoPathOf(plugin).toLowerCase().includes(q) ||
     plugin.description.toLowerCase().includes(q) ||
     plugin.author.some((a) => a.toLowerCase().includes(q)) ||
     (plugin.keywords ?? []).some((k) => k.toLowerCase().includes(q))

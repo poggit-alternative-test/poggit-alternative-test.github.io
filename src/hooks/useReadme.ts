@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import type { PluginEntry } from '@/types/plugin';
+import { repoPathOf } from '@/lib/repo';
 
 interface UseReadmeResult {
   readme: string | null;
@@ -15,15 +17,18 @@ const README_NAMES = ['README.md', 'readme.md', 'Readme.md'];
 
 /**
  * Fetch a plugin's README straight from its repository (raw.githubusercontent.com,
- * not the rate-limited REST API). Keyed on the plugin id so it only refetches when
- * the user opens a different plugin; the previous plugin's README is always cleared first.
+ * not the rate-limited REST API). Keyed on the repository's CURRENT path (from `repo_url`, never from the
+ * `id`: the repository may have been renamed, and the old name may belong to somebody else now), so it only
+ * refetches when the user opens a different plugin; the previous plugin's README is always cleared first.
  */
-export function useReadme(pluginId: string | undefined): UseReadmeResult {
+export function useReadme(plugin: Pick<PluginEntry, 'id' | 'repo_url'> | undefined): UseReadmeResult {
+  const pluginId = plugin?.id;
+  const repoPath = plugin ? repoPathOf(plugin) : undefined;
   const [state, setState] = useState<UseReadmeResult>({ readme: null, loading: false, error: false });
 
   useEffect(() => {
     setState({ readme: null, loading: false, error: false });
-    if (!pluginId) return;
+    if (!pluginId || !repoPath) return;
 
     const controller = new AbortController();
     setState({ readme: null, loading: true, error: false });
@@ -40,7 +45,7 @@ export function useReadme(pluginId: string | undefined): UseReadmeResult {
         }
 
         for (const name of README_NAMES) {
-          const response = await fetch(`https://raw.githubusercontent.com/${pluginId}/HEAD/${name}`, {
+          const response = await fetch(`https://raw.githubusercontent.com/${repoPath}/HEAD/${name}`, {
             signal: controller.signal,
           });
           if (!response.ok) continue;
@@ -62,7 +67,7 @@ export function useReadme(pluginId: string | undefined): UseReadmeResult {
     })();
 
     return () => controller.abort();
-  }, [pluginId]);
+  }, [pluginId, repoPath]);
 
   return state;
 }

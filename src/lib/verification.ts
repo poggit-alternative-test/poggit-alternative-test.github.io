@@ -8,15 +8,20 @@ type Checks = Pick<PluginEntry, 'build_tier' | 'attested' | 'immutable' | 'attes
  * (a release whose files can no longer be replaced after it was reviewed). Entries approved before the
  * registry recorded immutability have no `immutable` value, so they show as Unverified until they are
  * backfilled or re-approved, even though their stored `build_tier` says "verified".
+ *
+ * There is never "no badge": a plugin that is not proven verified is Unverified. That includes a `build_tier`
+ * of null (never checked), which the registry itself does not produce today but older data may contain.
  */
 export function effectiveTier(plugin: Checks): BuildTier {
-  if (plugin.build_tier == null) return null;
   return plugin.build_tier === 'verified' && plugin.immutable === true ? 'verified' : 'unverified';
 }
 
 /** One plain sentence saying why the badge is what it is, and what to do about it. */
 export function verificationDetail(plugin: Checks): string {
   const tier = effectiveTier(plugin);
+  if (plugin.build_tier == null) {
+    return "The registry has no record of checking this plugin's build, so it is listed as Unverified. Review the source code before installing.";
+  }
   if (tier === 'verified') {
     const checked = plugin.attestation_checked_at ? ` Checked ${formatDate(plugin.attestation_checked_at)}.` : '';
     return `Built by GitHub Actions with signed build provenance, from an immutable release, so the reviewed file can't be replaced.${checked}`;
@@ -41,6 +46,8 @@ export function unavailableMessage(plugin: Pick<PluginEntry, 'unavailable_reason
   switch (plugin.unavailable_reason) {
     case 'asset-changed':
       return 'The file for this version changed after a maintainer reviewed it, so downloading is disabled until it is reviewed again.';
+    case 'repo-changed':
+      return 'The repository at this name is not the one that was approved (it was created after the approval), so downloading is disabled until a maintainer checks it.';
     case 'repo-missing':
       return "The plugin's repository can't be reached right now (it may be private, renamed or deleted), so downloading is disabled.";
     case 'release-missing':

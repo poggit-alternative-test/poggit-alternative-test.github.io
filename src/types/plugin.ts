@@ -77,6 +77,9 @@ export interface PluginEntry {
   /** Direct GitHub URL to the plugin repository */
   repo_url: string;
 
+  /** GitHub's numeric repository id (never changes, even if the repository is renamed). Absent on older entries. */
+  repo_id?: number | null;
+
   /**
    * URL pointing to the .phar asset on the GitHub Releases page.
    * Always originates from the plugin's own repo, never proxied.
@@ -126,7 +129,7 @@ export interface PluginEntry {
   unavailable?: boolean;
 
   /** Why `unavailable` is true: 'asset-changed' means the approved file changed after review. Null/absent otherwise. */
-  unavailable_reason?: 'repo-missing' | 'release-missing' | 'asset-changed' | null;
+  unavailable_reason?: 'repo-missing' | 'release-missing' | 'asset-changed' | 'repo-changed' | null;
 
   /** True if this plugin is featured. Featured plugins are sorted to the top. */
   featured: boolean;

@@ -18,6 +18,7 @@
 
 import { DEFAULT_PLUGIN_ICON } from './constants';
 import type { PluginEntry } from '../types/plugin';
+import { repoPathOf } from './repo';
 
 /**
  * Resolve the best available icon URL for a plugin entry.
@@ -41,17 +42,17 @@ export function resolveIconUrl(plugin: PluginEntry): string {
 
   // Tier 1: explicitly submitted icon_path
   if (plugin.icon_path != null && plugin.icon_path.trim() !== '') {
-    const url = buildRawUrl(plugin.id, plugin.icon_path);
+    const url = buildRawUrl(repoPathOf(plugin), plugin.icon_path);
     if (url != null) return url;
     // Path was provided but produced an invalid URL — fall through
   }
 
   // Tier 2: icon.png (first fallback)
-  const iconPngUrl = buildRawUrl(plugin.id, 'icon.png');
+  const iconPngUrl = buildRawUrl(repoPathOf(plugin), 'icon.png');
   if (iconPngUrl != null) return iconPngUrl;
 
   // Tier 3: assets/icon.png (second fallback)
-  const assetsIconUrl = buildRawUrl(plugin.id, 'assets/icon.png');
+  const assetsIconUrl = buildRawUrl(repoPathOf(plugin), 'assets/icon.png');
   if (assetsIconUrl != null) return assetsIconUrl;
 
   // Tier 4: Axolotl default icon
@@ -62,12 +63,12 @@ export function resolveIconUrl(plugin: PluginEntry): string {
  * Build a raw.githubusercontent.com URL for a given owner/repo and path.
  * Uses /HEAD/ so GitHub resolves to the current default branch automatically.
  *
- * @param id - The plugin id in owner/repo format
+ * @param id - The repository in owner/repo format (its CURRENT name, see lib/repo.ts)
  * @param filePath - Relative path within the repo
  * @returns The raw URL, or null if the inputs are invalid
  */
 function buildRawUrl(id: string, filePath: string): string | null {
-  // id is validated against /^[^\/]+\/[^\/]+$/ by the schema
+  // a plain owner/repo, from repoPathOf()
   const parts = id.split('/');
   if (parts.length !== 2) return null;
 

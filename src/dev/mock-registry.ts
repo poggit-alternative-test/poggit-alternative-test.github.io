@@ -85,7 +85,16 @@ const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 
 const FEATURED = new Set([0, 6, 12]);
-const UNAVAILABLE = new Set([14, 27]);
+// Why each unavailable sample plugin is offline (index in SEEDS -> unavailable_reason).
+const UNAVAILABLE_REASONS: Record<number, 'asset-changed' | 'release-missing' | 'repo-changed'> = {
+  14: 'asset-changed',
+  27: 'release-missing',
+  5: 'repo-changed',
+};
+const UNAVAILABLE = new Set(Object.keys(UNAVAILABLE_REASONS).map(Number));
+
+// Sample plugins whose repository was renamed after approval: the id stays, repo_url follows the new name.
+const RENAMED: Record<string, string> = { MuteTools: 'MuteToolsPro', CoinPurse: 'PurseCoin' };
 
 export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, description], i) => {
   const major = 1 + (i % 3);
@@ -93,6 +102,7 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
   const count = ((i * 7919) % 5000) + 10;
   const featured = FEATURED.has(i);
   const slug = name.replace(/\s+/g, '');
+  const repoSlug = RENAMED[name] ?? slug; // the repository's CURRENT name
 
   return {
     id: `${MOCK_ID_PREFIX}${slug}`,
@@ -103,7 +113,7 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
     all_tags: i % 4 === 1 ? [...new Set([tag, `v${major}.0.0`, `v${Math.max(1, major - 1)}.9.0`])] : [tag],
     dev_build:
       i === 2
-        ? { tag: 'nightly', download_url: `https://github.com/example/${slug}/releases/download/nightly/${slug}.phar` }
+        ? { tag: 'nightly', download_url: `https://github.com/example/${repoSlug}/releases/download/nightly/${slug}.phar` }
         : null,
     api: i % 3 === 0 ? ['5.0.0', '5.10.0'] : ['5.45.0'],
     author: i % 9 === 0 ? [`Dev${i % 6}`, 'Alex', 'Sam', 'Riley', 'Jordan'] : [`Dev${i % 6}`],
@@ -115,8 +125,9 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
     // 'data:,' is an empty image: it fails instantly without any network request and
     // makes <PluginIcon> show the plugin's initial, which is what a plugin without an icon gets.
     icon_url: 'data:,',
-    repo_url: `https://github.com/example/${slug}`,
-    download_url: `https://github.com/example/${slug}/releases/download/${tag}/${slug}.phar`,
+    repo_url: `https://github.com/example/${repoSlug}`,
+    repo_id: 5000 + i,
+    download_url: `https://github.com/example/${repoSlug}/releases/download/${tag}/${slug}.phar`,
     download_count: count,
     download_total: count + ((i * 104729) % 20000),
     stargazers_count: (i * 31) % 140,
@@ -128,7 +139,7 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
     approved_at: new Date(NOW - (SEEDS.length - i) * 4 * DAY).toISOString(),
     last_synced_at: new Date(NOW - 3 * HOUR).toISOString(),
     unavailable: UNAVAILABLE.has(i),
-    unavailable_reason: UNAVAILABLE.has(i) ? (i % 2 === 0 ? 'asset-changed' : 'release-missing') : null,
+    unavailable_reason: UNAVAILABLE_REASONS[i] ?? null,
     featured,
     featured_marked_at: featured ? new Date(NOW - (3 + i) * DAY).toISOString() : null,
     keywords: [category, name.toLowerCase()],
@@ -141,6 +152,8 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
 export const MOCK_README = `# Sample plugin
 
 This README is sample content from \`npm run dev:mock\`. It is not fetched from GitHub.
+
+A relative link, which must follow the repository's current name: [configuration guide](docs/configuration.md).
 
 ## Contents
 
