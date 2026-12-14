@@ -11,6 +11,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { CATEGORY_LABELS } from '@/types/plugin';
 import { formatDate } from '@/lib/format';
 import { safeHttpsUrl } from '@/lib/readme';
+import { effectiveTier, unavailableMessage, verificationDetail } from '@/lib/verification';
 
 /** One label/value pair in the details list. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -172,7 +173,7 @@ export function PluginDetail() {
           <Card padding="lg">
             {unavailable ? (
               <div role="note" className="rounded-lg border border-warning/50 bg-warning/15 p-3 text-sm text-warning-fg">
-                This plugin is unavailable. Its repository or release can&rsquo;t be reached right now, so downloading is disabled.
+                {unavailableMessage(plugin)}
               </div>
             ) : (
               <>
@@ -188,14 +189,8 @@ export function PluginDetail() {
 
             {plugin.build_tier && (
               <div className="mt-4 space-y-1.5 border-t border-border pt-4">
-                <StatusBadge status={plugin.build_tier} />
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {plugin.build_tier === 'verified'
-                    ? `Built by GitHub Actions with signed build provenance${
-                        plugin.attestation_checked_at ? `, checked ${formatDate(plugin.attestation_checked_at)}` : ''
-                      }.`
-                    : 'No signed build provenance. Review the source code before installing.'}
-                </p>
+                <StatusBadge status={effectiveTier(plugin)} />
+                <p className="text-xs leading-5 text-muted-foreground">{verificationDetail(plugin)}</p>
               </div>
             )}
 

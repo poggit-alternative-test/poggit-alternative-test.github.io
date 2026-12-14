@@ -92,6 +92,15 @@ export interface PluginEntry {
   /** Badge tier, null if the check has never run or the release is unavailable */
   build_tier: BuildTier;
 
+  /** True if the approved .phar had a valid SLSA attestation. Absent/null on entries approved before this was recorded. */
+  attested?: boolean | null;
+
+  /** True if the approved release was a GitHub immutable release (its files can't be replaced). Absent/null on older entries. */
+  immutable?: boolean | null;
+
+  /** sha256 of the approved .phar, recorded at approval. Absent/null on older entries. */
+  asset_digest?: string | null;
+
   /**
    * ISO 8601 timestamp when the attestation check last ran.
    * Null if the check has never run or the release is unavailable.
@@ -109,6 +118,9 @@ export interface PluginEntry {
    * or the .phar asset is otherwise inaccessible.
    */
   unavailable?: boolean;
+
+  /** Why `unavailable` is true: 'asset-changed' means the approved file changed after review. Null/absent otherwise. */
+  unavailable_reason?: 'repo-missing' | 'release-missing' | 'asset-changed' | null;
 
   /** True if this plugin is featured. Featured plugins are sorted to the top. */
   featured: boolean;

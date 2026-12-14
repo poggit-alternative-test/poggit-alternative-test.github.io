@@ -5,6 +5,7 @@ import { CATEGORY_LABELS } from '@/types/plugin';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
+import { effectiveTier } from '@/lib/verification';
 
 /** One plugin as a compact card, for the grid view: a single link, same facts as PluginRow in less room. */
 export function PluginCard({ plugin }: { plugin: PluginEntry }) {
@@ -40,7 +41,7 @@ export function PluginCard({ plugin }: { plugin: PluginEntry }) {
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <StatusBadge status={plugin.build_tier} />
+            <StatusBadge status={effectiveTier(plugin)} />
             {plugin.featured && <Badge variant="info">Featured</Badge>}
             {plugin.fork && (
               <Badge title={plugin.forked_from ? `Forked from ${plugin.forked_from}` : 'Forked repository'}>Fork</Badge>

@@ -66,20 +66,26 @@ export function AboutPage() {
           <div className="space-y-1.5">
             <StatusBadge status="verified" />
             <p>
-              The <span className={code}>.phar</span> carries signed build provenance from{' '}
-              <ExternalLink href={ACTIONS_REPO_URL}>pmmp-plugin-actions</ExternalLink>. That proves GitHub Actions built
-              it from the listed repository.
+              Two things are both true. The <span className={code}>.phar</span> carries signed build provenance from{' '}
+              <ExternalLink href={ACTIONS_REPO_URL}>pmmp-plugin-actions</ExternalLink>, which proves GitHub Actions built
+              it from the listed repository. And the release is <em>immutable</em>: GitHub locks it, so its files
+              can&rsquo;t be replaced or deleted after a maintainer reviewed it.
             </p>
           </div>
           <div className="space-y-1.5">
             <StatusBadge status="unverified" />
             <p>
-              There is no signed provenance: the plugin was built another way, or uploaded by hand. That can still be
-              fine, so review the source before installing.
+              One of those is missing: there is no signed provenance, or the release is not immutable, so its owner can
+              still replace the file after review. That can still be fine, so review the source before installing. The
+              plugin page says which one is missing.
             </p>
           </div>
         </div>
         <p>A release published by the GitHub Actions bot is not treated as proof. Only signed provenance counts.</p>
+        <p>
+          The registry also remembers the checksum of the file it approved. If that file ever changes, the plugin is
+          taken offline until a maintainer reviews it again.
+        </p>
       </Section>
 
       <Section title="What the registry doesn&rsquo;t do">

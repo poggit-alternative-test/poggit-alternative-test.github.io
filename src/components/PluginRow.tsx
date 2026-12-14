@@ -5,6 +5,7 @@ import { CATEGORY_LABELS } from '@/types/plugin';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
+import { effectiveTier } from '@/lib/verification';
 
 /** One plugin in the list: a single link, scannable left to right. */
 export function PluginRow({ plugin }: { plugin: PluginEntry }) {
@@ -53,7 +54,7 @@ export function PluginRow({ plugin }: { plugin: PluginEntry }) {
         </div>
 
         <div className="hidden shrink-0 flex-col items-end gap-1.5 self-center sm:flex">
-          <StatusBadge status={plugin.build_tier} />
+          <StatusBadge status={effectiveTier(plugin)} />
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 tabular-nums" title={downloadsTitle}>
               <Download size={14} aria-hidden="true" />

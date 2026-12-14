@@ -85,10 +85,14 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
     download_total: count + ((i * 104729) % 20000),
     stargazers_count: (i * 31) % 140,
     build_tier: i % 5 === 0 ? 'unverified' : i % 9 === 4 ? null : 'verified',
+    // Release integrity: most verified plugins are immutable; i % 7 === 2 is attested but its release is mutable;
+    // i % 11 === 3 is an old entry approved before immutability was recorded (fields absent).
+    ...(i % 11 === 3 ? {} : { attested: i % 5 !== 0, immutable: i % 5 !== 0 && i % 7 !== 2, asset_digest: null }),
     attestation_checked_at: new Date(NOW - (10 + i) * DAY).toISOString(),
     approved_at: new Date(NOW - (SEEDS.length - i) * 4 * DAY).toISOString(),
     last_synced_at: new Date(NOW - 3 * HOUR).toISOString(),
     unavailable: UNAVAILABLE.has(i),
+    unavailable_reason: UNAVAILABLE.has(i) ? (i % 2 === 0 ? 'asset-changed' : 'release-missing') : null,
     featured,
     featured_marked_at: featured ? new Date(NOW - (3 + i) * DAY).toISOString() : null,
     keywords: [category, name.toLowerCase()],
