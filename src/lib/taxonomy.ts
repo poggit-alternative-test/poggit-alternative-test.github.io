@@ -110,6 +110,11 @@ export function categoriesOf(plugin: Pick<PluginEntry, 'category' | 'extra_categ
   return [plugin.category, ...(plugin.extra_categories ?? [])];
 }
 
+/** "Gameplay, Economy": the main category first, then the extra ones, as people read them on cards and rows. */
+export function categoryText(plugin: Pick<PluginEntry, 'category' | 'extra_categories'>, label: (id: string) => string): string {
+  return categoriesOf(plugin).map(label).join(', ');
+}
+
 /** A plugin is in a category when it is its main category or one of its extra categories. */
 export function inCategory(plugin: Pick<PluginEntry, 'category' | 'extra_categories'>, categoryId: string): boolean {
   return plugin.category === categoryId || (plugin.extra_categories ?? []).includes(categoryId);

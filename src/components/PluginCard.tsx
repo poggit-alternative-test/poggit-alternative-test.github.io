@@ -6,6 +6,7 @@ import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
 import { effectiveTier } from '@/lib/verification';
+import { categoryText } from '@/lib/taxonomy';
 
 /** One plugin as a compact card, for the grid view: a single link, same facts as PluginRow in less room. */
 export function PluginCard({ plugin }: { plugin: PluginEntry }) {
@@ -31,7 +32,7 @@ export function PluginCard({ plugin }: { plugin: PluginEntry }) {
               <span className="shrink-0 font-mono text-xs text-muted-foreground">{version}</span>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              by {formatAuthors(plugin.author)} · {categoryLabel(plugin.category)}
+              by {formatAuthors(plugin.author)} · {categoryText(plugin, categoryLabel)}
             </p>
           </div>
         </div>

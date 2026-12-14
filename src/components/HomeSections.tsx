@@ -4,6 +4,7 @@ import type { PluginEntry } from '@/types/plugin';
 import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { effectiveTier } from '@/lib/verification';
+import { categoryText } from '@/lib/taxonomy';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
 
@@ -46,7 +47,7 @@ function PluginMiniCard({ plugin, hiddenOnPhones }: { plugin: PluginEntry; hidde
           </div>
         </div>
         <p className="truncate text-[13px] text-muted-foreground">
-          {plugin.description ? stripMarkdown(plugin.description) : categoryLabel(plugin.category)}
+          {plugin.description ? stripMarkdown(plugin.description) : categoryText(plugin, categoryLabel)}
         </p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
           <StatusBadge status={effectiveTier(plugin)} />
@@ -115,7 +116,7 @@ function SpotlightCard({ plugin }: { plugin: PluginEntry }) {
             <Badge variant="info">Featured</Badge>
           </div>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            by {formatAuthors(plugin.author)} · {categoryLabel(plugin.category)}
+            by {formatAuthors(plugin.author)} · {categoryText(plugin, categoryLabel)}
           </p>
         </div>
       </div>
@@ -146,7 +147,7 @@ function CompactRow({ plugin }: { plugin: PluginEntry }) {
             <span className="shrink-0 font-mono text-xs text-muted-foreground">{version}</span>
           </div>
           <p className="truncate text-[13px] text-muted-foreground">
-            {plugin.description ? stripMarkdown(plugin.description) : categoryLabel(plugin.category)}
+            {plugin.description ? stripMarkdown(plugin.description) : categoryText(plugin, categoryLabel)}
           </p>
         </div>
         <div className="hidden shrink-0 sm:block">

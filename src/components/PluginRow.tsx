@@ -6,6 +6,7 @@ import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
 import { effectiveTier } from '@/lib/verification';
+import { categoryText } from '@/lib/taxonomy';
 
 /** One plugin in the list: a single link, scannable left to right. */
 export function PluginRow({ plugin }: { plugin: PluginEntry }) {
@@ -43,7 +44,7 @@ export function PluginRow({ plugin }: { plugin: PluginEntry }) {
 
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>by {formatAuthors(plugin.author)}</span>
-            <span>{categoryLabel(plugin.category)}</span>
+            <span>{categoryText(plugin, categoryLabel)}</span>
             {plugin.api.length > 0 && <span>API {plugin.api.join(', ')}</span>}
             {/* Small screens: stats live in the meta line instead of a right column. */}
             <span className="inline-flex items-center gap-1 tabular-nums sm:hidden" title={downloadsTitle}>
