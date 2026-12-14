@@ -2,15 +2,15 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Button, Card, Input, buttonStyles } from '@/components/ui';
-import { PluginRowList, PluginRowSkeletonList } from '@/components/PluginRow';
+import { FeaturedSpotlight, PluginMiniGrid, PluginMiniSkeletonGrid } from '@/components/HomeSections';
 import { HeroArt } from '@/components/HeroArt';
 import { useRegistry } from '@/hooks/useRegistry';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { ALL_CATEGORIES, CATEGORY_LABELS } from '@/types/plugin';
 import { CONTRIBUTING_URL, REGISTRY_FORK_URL } from '@/lib/constants';
 
-const FEATURED_COUNT = 5;
-const RECENT_COUNT = 5;
+const FEATURED_COUNT = 5; // 1 in the spotlight + up to 4 beside it
+const RECENT_COUNT = 8; // 2 rows of 4; phones only show the first 4
 
 function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -104,7 +104,7 @@ export function HomePage() {
     <div className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
       {loading && (
         <Section title="Recently added">
-          <PluginRowSkeletonList count={5} />
+          <PluginMiniSkeletonGrid />
         </Section>
       )}
 
@@ -133,13 +133,13 @@ export function HomePage() {
 
       {!loading && !error && featured.length > 0 && (
         <Section title="Featured" action={viewAll}>
-          <PluginRowList plugins={featured} />
+          <FeaturedSpotlight plugins={featured} />
         </Section>
       )}
 
       {!loading && !error && recent.length > 0 && (
         <Section title="Recently added" action={featured.length === 0 ? viewAll : undefined}>
-          <PluginRowList plugins={recent} />
+          <PluginMiniGrid plugins={recent} />
         </Section>
       )}
 
