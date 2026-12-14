@@ -110,6 +110,19 @@ export function categoriesOf(plugin: Pick<PluginEntry, 'category' | 'extra_categ
   return [plugin.category, ...(plugin.extra_categories ?? [])];
 }
 
+/**
+ * What a text search matches against for classification: the id AND the label of the main category, the extra
+ * categories and the subcategories, lowercased ("economy", "gameplay", "forms-ui", "forms & ui", ...).
+ */
+export function classificationTerms(
+  plugin: Pick<PluginEntry, 'category' | 'extra_categories' | 'subcategories'>,
+  taxonomy: Pick<Taxonomy, 'categoryLabel' | 'subcategoryLabel'>,
+): string[] {
+  const terms = categoriesOf(plugin).flatMap((id) => [id, taxonomy.categoryLabel(id)]);
+  for (const id of plugin.subcategories ?? []) terms.push(id, taxonomy.subcategoryLabel(id));
+  return terms.map((t) => t.toLowerCase());
+}
+
 /** "Gameplay, Economy": the main category first, then the extra ones, as people read them on cards and rows. */
 export function categoryText(plugin: Pick<PluginEntry, 'category' | 'extra_categories'>, label: (id: string) => string): string {
   return categoriesOf(plugin).map(label).join(', ');
