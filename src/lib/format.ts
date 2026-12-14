@@ -1,3 +1,17 @@
+const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+
+/** "3 hours ago", "2 days ago", "just now". `now` is only a parameter so tests can fix the clock. */
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const time = new Date(iso).getTime();
+  if (isNaN(time)) return iso;
+  const seconds = Math.round((time - now) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 60) return 'just now';
+  if (abs < 3600) return relativeTime.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86400) return relativeTime.format(Math.round(seconds / 3600), 'hour');
+  return relativeTime.format(Math.round(seconds / 86400), 'day');
+}
+
 const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 /**

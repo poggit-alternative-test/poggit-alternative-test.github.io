@@ -61,7 +61,7 @@ export function AboutPage() {
         </ol>
       </Section>
 
-      <Section title="Verified and unverified builds">
+      <Section title="Verified, attested and unverified builds">
         <div className="space-y-4">
           <div className="space-y-1.5">
             <StatusBadge status="verified" />
@@ -73,11 +73,19 @@ export function AboutPage() {
             </p>
           </div>
           <div className="space-y-1.5">
+            <StatusBadge status="attested" />
+            <p>
+              The signed build provenance is there, but the release is not immutable, so its owner could still replace
+              the file after review. The registry compares the file with the one that was reviewed every 6 hours and
+              takes the plugin offline if it changes, but that is detection, not prevention: someone who downloads in
+              between could get a changed file. The plugin page shows how long ago the file was last checked.
+            </p>
+          </div>
+          <div className="space-y-1.5">
             <StatusBadge status="unverified" />
             <p>
-              One of those is missing: there is no signed provenance, or the release is not immutable, so its owner can
-              still replace the file after review. That can still be fine, so review the source before installing. The
-              plugin page says which one is missing.
+              There is no signed build provenance, so nothing shows the file matches the source code. That can still be
+              fine, so review the source before installing.
             </p>
           </div>
         </div>

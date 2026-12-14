@@ -154,4 +154,4 @@ export interface PluginEntry {
 export type PluginCategory = string;
 
 /** Build tier / badge values */
-export type BuildTier = 'verified' | 'unverified' | null;
+export type BuildTier = 'verified' | 'attested' | 'unverified' | null;

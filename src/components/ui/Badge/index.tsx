@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import type { BuildTier } from '@/types/plugin';
 import { cn } from '@/lib/cn';
 
@@ -40,6 +40,14 @@ export function StatusBadge({ status }: { status: BuildTier | null }) {
       <Badge variant="success">
         <CheckCircle2 size={12} aria-hidden="true" />
         Verified build
+      </Badge>
+    );
+  }
+  if (status === 'attested') {
+    return (
+      <Badge variant="info">
+        <ShieldCheck size={12} aria-hidden="true" />
+        Attested build
       </Badge>
     );
   }

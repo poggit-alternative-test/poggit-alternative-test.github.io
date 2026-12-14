@@ -135,9 +135,11 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
     download_count: count,
     download_total: count + ((i * 104729) % 20000),
     stargazers_count: (i * 31) % 140,
-    build_tier: i % 5 === 0 ? 'unverified' : i % 9 === 4 ? null : 'verified',
-    // Release integrity: most verified plugins are immutable; i % 7 === 2 is attested but its release is mutable;
-    // i % 11 === 3 is an old entry approved before immutability was recorded (fields absent).
+    // Three badges: i % 5 === 0 has no attestation (Unverified); i % 7 === 2 is attested but its release is mutable
+    // (Attested); the rest are attested AND immutable (Verified). i % 9 === 4 has no recorded tier at all (shown as
+    // Unverified), and i % 11 === 3 is an old entry stored as "verified" before immutability was recorded: its facts
+    // are absent, so it shows as Attested until they are.
+    build_tier: i % 9 === 4 ? null : i % 5 === 0 ? 'unverified' : i % 7 === 2 && i % 11 !== 3 ? 'attested' : 'verified',
     ...(i % 11 === 3 ? {} : { attested: i % 5 !== 0, immutable: i % 5 !== 0 && i % 7 !== 2, asset_digest: null }),
     attestation_checked_at: new Date(NOW - (10 + i) * DAY).toISOString(),
     approved_at: new Date(NOW - (SEEDS.length - i) * 4 * DAY).toISOString(),
