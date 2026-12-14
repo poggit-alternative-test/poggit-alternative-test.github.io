@@ -93,6 +93,10 @@ const UNAVAILABLE_REASONS: Record<number, 'asset-changed' | 'release-missing' | 
 };
 const UNAVAILABLE = new Set(Object.keys(UNAVAILABLE_REASONS).map(Number));
 
+// Sample plugins with MORE than 5 authors, to see how long author lists look (name -> number of authors).
+const CONTRIBUTORS = ['Alex', 'Sam', 'Riley', 'Jordan', 'Casey', 'Morgan', 'Taylor', 'Quinn', 'Avery', 'Rowan', 'Skyler', 'Jamie'];
+const MANY_AUTHORS: Record<string, number> = { ClaimLand: 8, MiniGameKit: 12 };
+
 // Sample plugins whose repository was renamed after approval: the id stays, repo_url follows the new name.
 const RENAMED: Record<string, string> = { MuteTools: 'MuteToolsPro', CoinPurse: 'PurseCoin' };
 
@@ -116,7 +120,7 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
         ? { tag: 'nightly', download_url: `https://github.com/example/${repoSlug}/releases/download/nightly/${slug}.phar` }
         : null,
     api: i % 3 === 0 ? ['5.0.0', '5.10.0'] : ['5.45.0'],
-    author: i % 9 === 0 ? [`Dev${i % 6}`, 'Alex', 'Sam', 'Riley', 'Jordan'] : [`Dev${i % 6}`],
+    author: MANY_AUTHORS[name] ? [`Dev${i % 6}`, ...CONTRIBUTORS.slice(0, MANY_AUTHORS[name] - 1)] : i % 9 === 0 ? [`Dev${i % 6}`, 'Alex', 'Sam', 'Riley', 'Jordan'] : [`Dev${i % 6}`],
     description,
     category,
     extra_categories: CLASSIFICATION[name]?.extra ?? [],
