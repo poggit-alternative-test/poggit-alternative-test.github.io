@@ -53,3 +53,8 @@ export const REGISTRY_RAW_BASE =
  * URL for the plugin index JSON.
  */
 export const REGISTRY_INDEX_URL = `${REGISTRY_RAW_BASE}/data/index.json`;
+
+/**
+ * URL for the categories / subcategories file (the single source of truth for both).
+ */
+export const REGISTRY_TAXONOMY_URL = `${REGISTRY_RAW_BASE}/data/taxonomy.json`;

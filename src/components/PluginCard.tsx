@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '@/types/plugin';
-import { CATEGORY_LABELS } from '@/types/plugin';
+import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
@@ -9,6 +9,7 @@ import { effectiveTier } from '@/lib/verification';
 
 /** One plugin as a compact card, for the grid view: a single link, same facts as PluginRow in less room. */
 export function PluginCard({ plugin }: { plugin: PluginEntry }) {
+  const { categoryLabel } = useTaxonomy();
   const downloads = plugin.download_count ?? 0;
   const version = plugin.tag || plugin.version;
   const downloadsTitle =
@@ -30,7 +31,7 @@ export function PluginCard({ plugin }: { plugin: PluginEntry }) {
               <span className="shrink-0 font-mono text-xs text-muted-foreground">{version}</span>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              by {formatAuthors(plugin.author)} · {CATEGORY_LABELS[plugin.category]}
+              by {formatAuthors(plugin.author)} · {categoryLabel(plugin.category)}
             </p>
           </div>
         </div>

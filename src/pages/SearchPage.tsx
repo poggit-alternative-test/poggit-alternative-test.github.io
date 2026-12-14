@@ -8,7 +8,9 @@ import { useViewMode } from '@/hooks/useViewMode';
 import { Pagination } from '@/components/Pagination';
 import { useRegistry } from '@/hooks/useRegistry';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { ALL_CATEGORIES, CATEGORY_LABELS, type PluginCategory, type PluginEntry } from '@/types/plugin';
+import { useTaxonomy } from '@/contexts/TaxonomyContext';
+import { hasAllSubcategories, inCategory } from '@/lib/taxonomy';
+import type { PluginEntry } from '@/types/plugin';
 import { CONTRIBUTING_URL, PLUGINS_PER_PAGE } from '@/lib/constants';
 
 const SORTS = {
@@ -43,6 +45,7 @@ export function SearchPage() {
   const { plugins, loading, error } = useRegistry();
   const [params, setParams] = useSearchParams();
   const [view, setView] = useViewMode();
+  const taxonomy = useTaxonomy();
 
   usePageTitle('Plugins');
 
@@ -50,9 +53,13 @@ export function SearchPage() {
   // and the browser Back button steps through them.
   const query = params.get('q') ?? '';
   const rawCategory = params.get('category');
-  const category: PluginCategory | 'all' = ALL_CATEGORIES.includes(rawCategory as PluginCategory)
-    ? (rawCategory as PluginCategory)
-    : 'all';
+  // An id the taxonomy does not know is ignored, but only once the taxonomy has loaded, so a shared link
+  // like ?category=content keeps working while the file is still on its way.
+  const category: string = rawCategory && (taxonomy.status === 'loading' || taxonomy.isKnownCategory(rawCategory)) ? rawCategory : 'all';
+  // Subcategories only make sense inside a category and must belong to it; ?sub=a,b needs ALL of them.
+  const allowedSubs = category === 'all' ? [] : taxonomy.subcategoriesOf(category).map((s) => s.id);
+  const rawSubs = (params.get('sub') ?? '').split(',').filter(Boolean);
+  const subs = category === 'all' ? [] : taxonomy.status === 'ready' ? rawSubs.filter((s) => allowedSubs.includes(s)) : rawSubs;
   const rawSort = params.get('sort');
   const sort: SortKey = rawSort && rawSort in SORTS ? (rawSort as SortKey) : 'featured';
   const requestedPage = Math.max(1, parseInt(params.get('page') ?? '1', 10) || 1);
@@ -78,15 +85,35 @@ export function SearchPage() {
 
   const results = useMemo(() => {
     return available
-      .filter((p) => (category === 'all' || p.category === category) && matches(p, query))
+      .filter((p) => (category === 'all' || inCategory(p, category)) && hasAllSubcategories(p, subs) && matches(p, query))
       .sort(SORTERS[sort]);
-  }, [available, category, query, sort]);
+  }, [available, category, subs.join(','), query, sort]);
+
+  // Chips for the chosen category's subcategories, each with how many plugins it would leave. A chip that
+  // would leave nothing is hidden unless it is already selected, so the row only offers useful choices.
+  const subChips = useMemo(() => {
+    if (category === 'all') return [];
+    const base = available.filter((p) => inCategory(p, category) && matches(p, query));
+    return taxonomy
+      .subcategoriesOf(category)
+      .map((s) => ({
+        id: s.id,
+        label: s.label,
+        count: base.filter((p) => hasAllSubcategories(p, subs.includes(s.id) ? subs : [...subs, s.id])).length,
+      }))
+      .filter((s) => subs.includes(s.id) || s.count > 0);
+  }, [available, category, query, subs.join(','), taxonomy]);
+
+  function toggleSub(id: string) {
+    const next = subs.includes(id) ? subs.filter((s) => s !== id) : [...subs, id];
+    update({ sub: next.join(',') || null });
+  }
 
   const totalPages = Math.max(1, Math.ceil(results.length / PLUGINS_PER_PAGE));
   const page = Math.min(requestedPage, totalPages);
   const start = (page - 1) * PLUGINS_PER_PAGE;
   const pageItems = results.slice(start, start + PLUGINS_PER_PAGE);
-  const hasFilters = query !== '' || category !== 'all';
+  const hasFilters = query !== '' || category !== 'all' || subs.length > 0;
 
   // After paging, move focus to the first result. Otherwise it stays on the pagination button at the
   // bottom of a list that has just been replaced, and the next Tab continues from there (keyboard users)
@@ -124,12 +151,16 @@ export function SearchPage() {
           aria-label="Category"
           wrapperClassName="sm:w-48"
           value={category}
-          onChange={(e) => update({ category: e.target.value === 'all' ? null : e.target.value })}
+          // Changing the category drops the subcategories: they belong to the old one.
+          onChange={(e) => update({ category: e.target.value === 'all' ? null : e.target.value, sub: null })}
         >
           <option value="all">All categories</option>
-          {ALL_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
+          {category !== 'all' && !taxonomy.categories.some((c) => c.id === category) && (
+            <option value={category}>{taxonomy.categoryLabel(category)}</option>
+          )}
+          {taxonomy.categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
             </option>
           ))}
         </Select>
@@ -146,6 +177,30 @@ export function SearchPage() {
           ))}
         </Select>
       </div>
+
+      {category !== 'all' && subChips.length > 0 && (
+        <div role="group" aria-label="Subcategories" className="mb-4 flex flex-wrap gap-2">
+          {subChips.map((chip) => {
+            const selected = subs.includes(chip.id);
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => toggleSub(chip.id)}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm transition-colors ${
+                  selected
+                    ? 'border-primary/40 bg-primary/10 text-link'
+                    : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                {chip.label}
+                <span className="text-xs tabular-nums opacity-70">{chip.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {!loading && !error && (
         <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
@@ -219,7 +274,7 @@ export function SearchPage() {
               <h2 className="text-base font-semibold text-foreground">No plugins match</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {query ? `Nothing found for “${query}”` : 'Nothing found'}
-                {category !== 'all' ? ` in ${CATEGORY_LABELS[category]}` : ''}. Try a shorter search or another category.
+                {category !== 'all' ? ` in ${taxonomy.categoryLabel(category)}` : ''}. Try a shorter search or another category.
               </p>
               <Button variant="secondary" size="sm" className="mt-4" onClick={() => setParams({})}>
                 Clear filters

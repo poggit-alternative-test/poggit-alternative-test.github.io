@@ -6,7 +6,7 @@ import { FeaturedSpotlight, PluginMiniGrid, PluginMiniSkeletonGrid } from '@/com
 import { HeroArt } from '@/components/HeroArt';
 import { useRegistry } from '@/hooks/useRegistry';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { ALL_CATEGORIES, CATEGORY_LABELS } from '@/types/plugin';
+import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { CONTRIBUTING_URL, REGISTRY_FORK_URL } from '@/lib/constants';
 
 const FEATURED_COUNT = 5; // 1 in the spotlight + up to 4 beside it
@@ -30,6 +30,7 @@ export function HomePage() {
   const { plugins, loading, error } = useRegistry();
   const [query, setQuery] = useState('');
   const heroText = useRef<HTMLElement>(null);
+  const taxonomy = useTaxonomy();
 
   const { featured, recent, total } = useMemo(() => {
     // useRegistry already sorts featured first, then newest approval first.
@@ -83,20 +84,22 @@ export function HomePage() {
           </Button>
         </form>
 
+        {taxonomy.categories.length > 0 && (
         <nav aria-label="Browse by category" className="mt-4">
           <ul className="flex flex-wrap gap-2">
-            {ALL_CATEGORIES.map((category) => (
-              <li key={category}>
+            {taxonomy.categories.map((category) => (
+              <li key={category.id}>
                 <Link
-                  to={`/plugins?category=${category}`}
+                  to={`/plugins?category=${encodeURIComponent(category.id)}`}
                   className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  {CATEGORY_LABELS[category]}
+                  {category.label}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
+        )}
       </header>
         </div>
       </section>

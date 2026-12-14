@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '@/types/plugin';
-import { CATEGORY_LABELS } from '@/types/plugin';
+import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
@@ -9,6 +9,7 @@ import { effectiveTier } from '@/lib/verification';
 
 /** One plugin in the list: a single link, scannable left to right. */
 export function PluginRow({ plugin }: { plugin: PluginEntry }) {
+  const { categoryLabel } = useTaxonomy();
   const downloads = plugin.download_count ?? 0;
   const version = plugin.tag || plugin.version;
   const downloadsTitle =
@@ -42,7 +43,7 @@ export function PluginRow({ plugin }: { plugin: PluginEntry }) {
 
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>by {formatAuthors(plugin.author)}</span>
-            <span>{CATEGORY_LABELS[plugin.category]}</span>
+            <span>{categoryLabel(plugin.category)}</span>
             {plugin.api.length > 0 && <span>API {plugin.api.join(', ')}</span>}
             {/* Small screens: stats live in the meta line instead of a right column. */}
             <span className="inline-flex items-center gap-1 tabular-nums sm:hidden" title={downloadsTitle}>

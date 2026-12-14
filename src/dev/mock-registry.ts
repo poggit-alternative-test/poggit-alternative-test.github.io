@@ -13,6 +13,38 @@ export const MOCK_ID_PREFIX = 'mock/';
 
 type Seed = [name: string, category: PluginCategory, description: string];
 
+/** Extra categories and subcategories per sample plugin (every id exists in mock-taxonomy.ts). */
+const CLASSIFICATION: Record<string, { extra?: string[]; subs?: string[] }> = {
+  ShopKeeper: { subs: ['shops', 'trading'] },
+  CoinPurse: { subs: ['currency', 'banking'] },
+  ChatRanks: { extra: ['admin'], subs: ['formatting', 'permissions'] },
+  MuteTools: { extra: ['admin'], subs: ['chat-filter', 'moderation'] },
+  WorldBorderPlus: { subs: ['management'] },
+  SkyIslands: { extra: ['gameplay'], subs: ['generation'] },
+  ClaimLand: { subs: ['land-claims', 'anti-grief'] },
+  AntiGrief: { subs: ['anti-grief', 'rollback'] },
+  MiniGameKit: { subs: ['minigames'] },
+  BedWarsLite: { subs: ['minigames', 'pvp'] },
+  PetCompanions: { subs: ['pets', 'cosmetics'] },
+  ParticleTrails: { subs: ['particles', 'cosmetics'] },
+  FormLib: { subs: ['forms-ui'] },
+  AsyncTasks: { subs: ['database', 'utilities'] },
+  StaffTools: { subs: ['moderation', 'logging'] },
+  BackupManager: { subs: ['backup'] },
+  ConfigGUI: { subs: ['developer-tools'] },
+  QuickWarps: { extra: ['world'], subs: ['teleport'] },
+  KitManager: { extra: ['economy'], subs: ['kits', 'shops'] },
+  VoteRewards: { extra: ['tools'], subs: ['voting'] },
+  LeaderBoards: { subs: ['hud'] },
+  RegionFlags: { subs: ['land-claims'] },
+  TeleportRequests: { extra: ['world'], subs: ['teleport'] },
+  'EconomyAPI Bridge': { extra: ['economy'], subs: ['currency', 'utilities'] },
+  EventScheduler: { subs: ['server-management'] },
+  CrateKeys: { extra: ['economy'], subs: ['crates'] },
+  FurnitureCraft: { extra: ['gameplay'], subs: ['furniture', 'custom-items', 'crates'] },
+  MobArena: { subs: ['custom-mobs', 'models-skins'] },
+};
+
 const SEEDS: Seed[] = [
   ['ShopKeeper', 'economy', 'Player shops and a global marketplace with per-world prices.'],
   ['CoinPurse', 'economy', 'Lightweight money system with a small API other plugins can use.'],
@@ -44,6 +76,8 @@ const SEEDS: Seed[] = [
   ['EventScheduler', 'admin', 'Run commands and announcements on a schedule.'],
   ['ChatGames', 'chat', 'Unscramble, math and trivia mini games in public chat.'],
   ['CrateKeys', 'gameplay', 'Key crates with weighted rewards, animations and logs.'],
+  ['FurnitureCraft', 'content', 'Craft and place decorative furniture; chairs you can sit on, lamps that glow.'],
+  ['MobArena', 'content', 'Custom mobs with their own models, drops and spawn rules.'],
 ];
 
 const NOW = Date.now();
@@ -75,6 +109,8 @@ export const MOCK_PLUGINS: PluginEntry[] = SEEDS.map(([name, category, descripti
     author: i % 9 === 0 ? [`Dev${i % 6}`, 'Alex', 'Sam', 'Riley', 'Jordan'] : [`Dev${i % 6}`],
     description,
     category,
+    extra_categories: CLASSIFICATION[name]?.extra ?? [],
+    subcategories: CLASSIFICATION[name]?.subs ?? [],
     icon_path: null,
     // 'data:,' is an empty image: it fails instantly without any network request and
     // makes <PluginIcon> show the plugin's initial, which is what a plugin without an icon gets.

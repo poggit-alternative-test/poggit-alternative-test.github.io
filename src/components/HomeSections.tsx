@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '@/types/plugin';
-import { CATEGORY_LABELS } from '@/types/plugin';
+import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { effectiveTier } from '@/lib/verification';
 import { Badge, StatusBadge } from '@/components/ui';
@@ -30,6 +30,7 @@ function Stats({ plugin, size = 13 }: { plugin: PluginEntry; size?: number }) {
 /* ── Recently added: small cards, 4 across ─────────────────────────────────────────────────── */
 
 function PluginMiniCard({ plugin, hiddenOnPhones }: { plugin: PluginEntry; hiddenOnPhones: boolean }) {
+  const { categoryLabel } = useTaxonomy();
   const version = plugin.tag || plugin.version;
   return (
     <li className={hiddenOnPhones ? 'hidden sm:flex' : 'flex'}>
@@ -45,7 +46,7 @@ function PluginMiniCard({ plugin, hiddenOnPhones }: { plugin: PluginEntry; hidde
           </div>
         </div>
         <p className="truncate text-[13px] text-muted-foreground">
-          {plugin.description ? stripMarkdown(plugin.description) : CATEGORY_LABELS[plugin.category]}
+          {plugin.description ? stripMarkdown(plugin.description) : categoryLabel(plugin.category)}
         </p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
           <StatusBadge status={effectiveTier(plugin)} />
@@ -98,6 +99,7 @@ export function PluginMiniSkeletonGrid({ count = 8 }: { count?: number }) {
 /* ── Featured: one plugin in the spotlight, the rest in a short list ───────────────────────── */
 
 function SpotlightCard({ plugin }: { plugin: PluginEntry }) {
+  const { categoryLabel } = useTaxonomy();
   const version = plugin.tag || plugin.version;
   return (
     <Link
@@ -113,7 +115,7 @@ function SpotlightCard({ plugin }: { plugin: PluginEntry }) {
             <Badge variant="info">Featured</Badge>
           </div>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            by {formatAuthors(plugin.author)} · {CATEGORY_LABELS[plugin.category]}
+            by {formatAuthors(plugin.author)} · {categoryLabel(plugin.category)}
           </p>
         </div>
       </div>
@@ -129,6 +131,7 @@ function SpotlightCard({ plugin }: { plugin: PluginEntry }) {
 }
 
 function CompactRow({ plugin }: { plugin: PluginEntry }) {
+  const { categoryLabel } = useTaxonomy();
   const version = plugin.tag || plugin.version;
   return (
     <li>
@@ -143,7 +146,7 @@ function CompactRow({ plugin }: { plugin: PluginEntry }) {
             <span className="shrink-0 font-mono text-xs text-muted-foreground">{version}</span>
           </div>
           <p className="truncate text-[13px] text-muted-foreground">
-            {plugin.description ? stripMarkdown(plugin.description) : CATEGORY_LABELS[plugin.category]}
+            {plugin.description ? stripMarkdown(plugin.description) : categoryLabel(plugin.category)}
           </p>
         </div>
         <div className="hidden shrink-0 sm:block">

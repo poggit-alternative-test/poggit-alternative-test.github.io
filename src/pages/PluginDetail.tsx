@@ -8,7 +8,8 @@ import { ReadmeView } from '@/components/ReadmeView';
 import { useRegistry } from '@/hooks/useRegistry';
 import { useReadme } from '@/hooks/useReadme';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { CATEGORY_LABELS } from '@/types/plugin';
+import { useTaxonomy } from '@/contexts/TaxonomyContext';
+import { categoriesOf } from '@/lib/taxonomy';
 import { formatDate } from '@/lib/format';
 import { safeHttpsUrl } from '@/lib/readme';
 import { effectiveTier, unavailableMessage, verificationDetail } from '@/lib/verification';
@@ -70,9 +71,14 @@ function DetailSkeleton() {
   );
 }
 
+/** A small link that opens /plugins already filtered (category and subcategory chips on the plugin page). */
+const filterLink =
+  'inline-flex h-6 items-center rounded-md border border-border bg-card px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+
 export function PluginDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { plugins, loading, error } = useRegistry();
+  const taxonomy = useTaxonomy();
   const id = decodeSlug(slug);
   const plugin = plugins.find((p) => p.id === id);
   const { readme, loading: readmeLoading, error: readmeError } = useReadme(plugin?.id);
@@ -112,6 +118,8 @@ export function PluginDetail() {
   }
 
   const unavailable = plugin.unavailable === true;
+  const categoryIds = categoriesOf(plugin);
+  const subcategoryIds = plugin.subcategories ?? [];
   const currentTag = plugin.tag || plugin.version;
   const releasesUrl = `https://github.com/${plugin.id}/releases`;
   const repoUrl = safeHttpsUrl(plugin.repo_url, `https://github.com/${plugin.id}`);
@@ -199,7 +207,31 @@ export function PluginDetail() {
                 <span className="font-mono text-xs">{currentTag}</span>
               </Fact>
               <Fact label="API">{plugin.api.join(', ') || 'Not specified'}</Fact>
-              <Fact label="Category">{CATEGORY_LABELS[plugin.category]}</Fact>
+              <Fact label={categoryIds.length > 1 ? 'Categories' : 'Category'}>
+                <span className="flex flex-wrap justify-end gap-1.5">
+                  {categoryIds.map((id) => (
+                    <Link key={id} to={`/plugins?category=${encodeURIComponent(id)}`} className={filterLink}>
+                      {taxonomy.categoryLabel(id)}
+                    </Link>
+                  ))}
+                </span>
+              </Fact>
+              {subcategoryIds.length > 0 && (
+                <Fact label="Subcategories">
+                  <span className="flex flex-wrap justify-end gap-1.5">
+                    {subcategoryIds.map((id) => (
+                      // The subcategory is opened inside the category it belongs to (the main one if unknown).
+                      <Link
+                        key={id}
+                        to={`/plugins?category=${encodeURIComponent(taxonomy.parentOf(id) ?? plugin.category)}&sub=${encodeURIComponent(id)}`}
+                        className={filterLink}
+                      >
+                        {taxonomy.subcategoryLabel(id)}
+                      </Link>
+                    ))}
+                  </span>
+                </Fact>
+              )}
               <Fact label={plugin.author.length === 1 ? 'Author' : 'Authors'}>{plugin.author.join(', ') || 'Unknown'}</Fact>
               <Fact label="Downloads">
                 <span className="tabular-nums">{downloads.toLocaleString()}</span>{' '}

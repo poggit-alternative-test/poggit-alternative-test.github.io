@@ -51,8 +51,14 @@ export interface PluginEntry {
   /** Plugin description, from plugin.yml description field */
   description: string;
 
-  /** Axolotl-defined category, approved by a maintainer */
+  /** Main category (a taxonomy id), approved by a maintainer */
   category: PluginCategory;
+
+  /** Up to 2 more categories for a plugin that spans several areas. Absent on older entries. */
+  extra_categories?: PluginCategory[];
+
+  /** Up to 5 subcategory ids; each belongs to `category` or to one of `extra_categories`. Absent on older entries. */
+  subcategories?: string[];
 
   /**
    * Relative path to the icon file inside the plugin's repo, as submitted.
@@ -138,46 +144,11 @@ export interface PluginEntry {
   forked_from: string | null;
 }
 
-/** All accepted category values */
-export type PluginCategory =
-  | 'admin'
-  | 'economy'
-  | 'chat'
-  | 'world'
-  | 'protection'
-  | 'gameplay'
-  | 'fun'
-  | 'api'
-  | 'tools'
-  | 'misc';
+/**
+ * A category id from the registry's `data/taxonomy.json` (e.g. "economy"). The list of valid ids is data,
+ * not code: it is fetched at runtime (see `lib/taxonomy.ts`), so adding a category never needs a site release.
+ */
+export type PluginCategory = string;
 
 /** Build tier / badge values */
 export type BuildTier = 'verified' | 'unverified' | null;
-
-/** Human-readable label for each category */
-export const CATEGORY_LABELS: Record<PluginCategory, string> = {
-  admin: 'Administration',
-  economy: 'Economy',
-  chat: 'Chat',
-  world: 'World',
-  protection: 'Protection',
-  gameplay: 'Gameplay',
-  fun: 'Fun',
-  api: 'API / Library',
-  tools: 'Tools',
-  misc: 'Miscellaneous',
-};
-
-/** All category values as a list — useful for dropdowns */
-export const ALL_CATEGORIES: PluginCategory[] = [
-  'admin',
-  'economy',
-  'chat',
-  'world',
-  'protection',
-  'gameplay',
-  'fun',
-  'api',
-  'tools',
-  'misc',
-];
