@@ -63,7 +63,7 @@ export function HomePage() {
         </div>
         <div className="mx-auto flex max-w-6xl items-center px-4 py-12 sm:min-h-[31rem] sm:px-6 sm:py-20 lg:py-24">
       <header ref={heroText} className="w-full max-w-2xl">
-        <h1 className="text-4xl font-semibold tracking-tight text-foreground">PocketMine-MP plugins</h1>
+        <h1 className="text-4xl font-semibold tracking-tight text-foreground">Axolotl-PM plugins</h1>
         <p className="mt-3 text-base leading-7 text-muted-foreground">
           Plugins that a maintainer has reviewed. Every download comes straight from the plugin&rsquo;s own GitHub release.
         </p>
@@ -89,7 +89,7 @@ export function HomePage() {
               <li key={category}>
                 <Link
                   to={`/plugins?category=${category}`}
-                  className="inline-block rounded-md border border-border bg-card px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-card px-3 text-sm leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   {CATEGORY_LABELS[category]}
                 </Link>

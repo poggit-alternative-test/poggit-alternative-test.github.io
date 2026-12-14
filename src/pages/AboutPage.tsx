@@ -43,7 +43,7 @@ export function AboutPage() {
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <h1 className="text-4xl font-semibold tracking-tight text-foreground">About</h1>
       <p className="mt-3 text-base leading-7 text-muted-foreground">
-        This is a community registry of plugins for PocketMine-MP. It lists plugins and links to them. It doesn&rsquo;t
+        This is a community registry of plugins for Axolotl-PM. It lists plugins and links to them. It doesn&rsquo;t
         build or host them.
       </p>
 

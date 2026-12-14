@@ -10,9 +10,7 @@ export function Footer() {
   return (
     <footer className="border-t border-border">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 text-sm text-muted-foreground sm:px-6 md:flex-row md:items-center md:justify-between">
-        <p className="max-w-prose">
-          Downloads go straight to each plugin&rsquo;s GitHub release. Nothing is hosted here.
-        </p>
+        <p className="tabular-nums">&copy; {new Date().getFullYear()} Axolotl-PM</p>
         <ul className="flex flex-wrap gap-x-5 gap-y-2">
           {LINKS.map((link) => (
             <li key={link.href}>
@@ -28,7 +26,6 @@ export function Footer() {
             </li>
           ))}
         </ul>
-        <p className="tabular-nums">&copy; {new Date().getFullYear()} Axolotl-PM</p>
       </div>
     </footer>
   );

@@ -1,6 +1,6 @@
 # Axolotl Plugin Registry — site
 
-The website for the Axolotl PocketMine-MP plugin registry: a read-only viewer where people browse
+The website for the Axolotl-PM plugin registry: a read-only viewer where people browse
 plugins and download them from each plugin's own GitHub release. There is no backend and no login.
 
 The data lives in a separate repo, [`plugin-registry`](https://github.com/poggit-alternative-test/plugin-registry),
