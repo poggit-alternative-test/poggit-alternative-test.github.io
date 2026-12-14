@@ -1,22 +1,17 @@
 import { Link } from 'react-router-dom';
-import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '@/types/plugin';
 import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
+import { Downloads, Stars } from '@/components/Downloads';
 import { effectiveTier } from '@/lib/verification';
 import { categoryText } from '@/lib/taxonomy';
 
 /** One plugin as a compact card, for the grid view: a single link, same facts as PluginRow in less room. */
 export function PluginCard({ plugin }: { plugin: PluginEntry }) {
   const { categoryLabel } = useTaxonomy();
-  const downloads = plugin.download_count ?? 0;
   const version = plugin.tag || plugin.version;
-  const downloadsTitle =
-    plugin.download_total != null && plugin.download_total !== plugin.download_count
-      ? `${downloads.toLocaleString()} downloads of ${version}, ${plugin.download_total.toLocaleString()} across all versions`
-      : `${downloads.toLocaleString()} downloads`;
 
   return (
     <li className="flex">
@@ -50,16 +45,8 @@ export function PluginCard({ plugin }: { plugin: PluginEntry }) {
             )}
           </div>
           <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1 tabular-nums" title={downloadsTitle}>
-              <Download size={13} aria-hidden="true" />
-              {downloads.toLocaleString()}
-              <span className="sr-only"> downloads</span>
-            </span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Star size={13} aria-hidden="true" />
-              {plugin.stargazers_count.toLocaleString()}
-              <span className="sr-only"> stars</span>
-            </span>
+            <Downloads plugin={plugin} size={13} />
+            <Stars count={plugin.stargazers_count} size={13} />
           </div>
         </div>
       </Link>

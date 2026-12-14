@@ -1,3 +1,13 @@
+const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+/**
+ * A count as it is shown in lists and on cards: 999 stays 999, 1000 becomes 1K, 21802 becomes 21.8K, 1500000
+ * becomes 1.5M. The exact number belongs in a tooltip / for screen readers (use toLocaleString for that).
+ */
+export function formatCount(n: number): string {
+  return n < 1000 ? String(n) : compactNumber.format(n);
+}
+
 /**
  * Format a list of authors with truncation.
  * Shows up to `max` authors, then appends "+N more" if there are more.

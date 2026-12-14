@@ -1,22 +1,17 @@
 import { Link } from 'react-router-dom';
-import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '@/types/plugin';
 import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
+import { Downloads, Stars } from '@/components/Downloads';
 import { effectiveTier } from '@/lib/verification';
 import { categoryText } from '@/lib/taxonomy';
 
 /** One plugin in the list: a single link, scannable left to right. */
 export function PluginRow({ plugin }: { plugin: PluginEntry }) {
   const { categoryLabel } = useTaxonomy();
-  const downloads = plugin.download_count ?? 0;
   const version = plugin.tag || plugin.version;
-  const downloadsTitle =
-    plugin.download_total != null && plugin.download_total !== plugin.download_count
-      ? `${downloads.toLocaleString()} downloads of ${version}, ${plugin.download_total.toLocaleString()} across all versions`
-      : `${downloads.toLocaleString()} downloads`;
 
   return (
     <li>
@@ -47,27 +42,15 @@ export function PluginRow({ plugin }: { plugin: PluginEntry }) {
             <span>{categoryText(plugin, categoryLabel)}</span>
             {plugin.api.length > 0 && <span>API {plugin.api.join(', ')}</span>}
             {/* Small screens: stats live in the meta line instead of a right column. */}
-            <span className="inline-flex items-center gap-1 tabular-nums sm:hidden" title={downloadsTitle}>
-              <Download size={12} aria-hidden="true" />
-              {downloads.toLocaleString()}
-              <span className="sr-only"> downloads</span>
-            </span>
+            <Downloads plugin={plugin} size={12} className="sm:hidden" />
           </div>
         </div>
 
         <div className="hidden shrink-0 flex-col items-end gap-1.5 self-center sm:flex">
           <StatusBadge status={effectiveTier(plugin)} />
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 tabular-nums" title={downloadsTitle}>
-              <Download size={14} aria-hidden="true" />
-              {downloads.toLocaleString()}
-              <span className="sr-only"> downloads</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Star size={14} aria-hidden="true" />
-              {plugin.stargazers_count.toLocaleString()}
-              <span className="sr-only"> stars</span>
-            </span>
+            <Downloads plugin={plugin} size={14} className="gap-1.5" />
+            <Stars count={plugin.stargazers_count} size={14} className="gap-1.5" />
           </div>
         </div>
       </Link>

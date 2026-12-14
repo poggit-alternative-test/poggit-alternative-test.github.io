@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Download, Star } from 'lucide-react';
 import type { PluginEntry } from '@/types/plugin';
 import { useTaxonomy } from '@/contexts/TaxonomyContext';
 import { formatAuthors, stripMarkdown } from '@/lib/format';
@@ -7,23 +6,15 @@ import { effectiveTier } from '@/lib/verification';
 import { categoryText } from '@/lib/taxonomy';
 import { Badge, StatusBadge } from '@/components/ui';
 import { PluginIcon } from '@/components/PluginIcon';
+import { Downloads, Stars } from '@/components/Downloads';
 
 const pluginPath = (plugin: PluginEntry) => `/plugins/${encodeURIComponent(plugin.id)}`;
 
 function Stats({ plugin, size = 13 }: { plugin: PluginEntry; size?: number }) {
-  const downloads = plugin.download_count ?? 0;
   return (
     <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-      <span className="inline-flex items-center gap-1 tabular-nums">
-        <Download size={size} aria-hidden="true" />
-        {downloads.toLocaleString()}
-        <span className="sr-only"> downloads</span>
-      </span>
-      <span className="inline-flex items-center gap-1 tabular-nums">
-        <Star size={size} aria-hidden="true" />
-        {plugin.stargazers_count.toLocaleString()}
-        <span className="sr-only"> stars</span>
-      </span>
+      <Downloads plugin={plugin} size={size} />
+      <Stars count={plugin.stargazers_count} size={size} />
     </div>
   );
 }
@@ -51,11 +42,7 @@ function PluginMiniCard({ plugin, hiddenOnPhones }: { plugin: PluginEntry; hidde
         </p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
           <StatusBadge status={effectiveTier(plugin)} />
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
-            <Download size={13} aria-hidden="true" />
-            {(plugin.download_count ?? 0).toLocaleString()}
-            <span className="sr-only"> downloads</span>
-          </span>
+          <Downloads plugin={plugin} size={13} pair={false} className="ml-auto shrink-0 text-xs text-muted-foreground" />
         </div>
       </Link>
     </li>
